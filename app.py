@@ -1014,7 +1014,12 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
     for v in ["Var. %", *columnas.values()]:
         vista_pct[v] = vista_pct[v] * 100
     n = st.session_state.get(f"{clave}_n", 0)
-    ed = st.data_editor(vista_pct, key=f"{clave}_ed_{n}", hide_index=True, use_container_width=True,
+    def color_var(v):
+        if pd.isna(v) or abs(v) < 0.005:
+            return ""
+        return "color: #16a34a" if v > 0 else "color: #dc2626"
+    estilo = vista_pct.style.map(color_var, subset=["Var. %"]).set_uuid(clave)
+    ed = st.data_editor(estilo, key=f"{clave}_ed_{n}", hide_index=True, use_container_width=True,
                         disabled=[c for c in vista_pct.columns if c != "Precio ✏️"], column_config=cfg)
     cambios = False
     for t, p_ed, p_mer in zip(df.ticker, ed["Precio ✏️"], df.mercado):
