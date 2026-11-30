@@ -988,7 +988,8 @@ def tasas_monitor(vf, precio, dias):
     return tna_lineal, tir, tem
 
 
-def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcular):
+def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcular,
+                  azules: set | None = None):
     """Tabla con el precio editable: al cambiarlo se recalculan las tasas de esa fila.
     bonos: ticker, vencimiento, vf. calcular(df) agrega las columnas de tasas."""
     clave = f"mon_px_{nombre}"
@@ -1018,7 +1019,12 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
         if pd.isna(v) or abs(v) < 0.005:
             return ""
         return "color: #16a34a" if v > 0 else "color: #dc2626"
-    estilo = vista_pct.style.map(color_var, subset=["Var. %"]).set_uuid(clave)
+    azules = azules or set()
+    def color_fila(fila):  # duales en azul (menos la variación, que va verde/rojo)
+        azul = fila["Ticker"].replace(" ✏️", "") in azules
+        return ["color: #2563eb" if azul and c not in ("Var. %", "Precio ✏️") else "" for c in fila.index]
+    estilo = (vista_pct.style.apply(color_fila, axis=1)
+              .map(color_var, subset=["Var. %"]).set_uuid(clave))
     ed = st.data_editor(estilo, key=f"{clave}_ed_{n}", hide_index=True, use_container_width=True,
                         disabled=[c for c in vista_pct.columns if c != "Precio ✏️"], column_config=cfg)
     cambios = False
@@ -1072,24 +1078,32 @@ def vista_monitor():
                                 key="mon_tamar") / 100
     c2.markdown(f"Última TAMAR publicada: **{tamar_hoy:.4%}** ({tamar.index[-1]:%d-%m-%Y}). El pago de "
                 "cada Letam se proyecta con esa TAMAR constante para lo que falta publicar.")
-    base_ltm = fw.letam_a_fecha(letam, fecha_px, tamar, tamar_ref, feriados)
+    dua_t = duales_tamar[duales_tamar.emision <= fecha_px]
+    base_ltm = (fw.letam_a_fecha(pd.concat([letam, dua_t], ignore_index=True), fecha_px, tamar,
+                                 tamar_ref, feriados).sort_values("vencimiento", kind="stable"))
     def calc_letam(df):
         _, tir, tem = tasas_monitor(df.vf, df.precio, df.dias)
         df["tna"], df["tem"] = tem * 12, tem
         df["spread"] = df.tna - tamar_ref
         return df
-    tabla_monitor("letam", base_ltm, liq, {"tna": "TNA", "spread": "Spread", "tem": "TEM"}, calc_letam)
-    st.caption("TEM = (1 + TIR)^(1/12) − 1 · TNA = 12 × TEM · Spread = TNA − TAMAR")
+    tabla_monitor("letam", base_ltm, liq, {"tna": "TNA", "spread": "Spread", "tem": "TEM"}, calc_letam,
+                  azules=set(dua_t.ticker))
+    st.caption("TEM = (1 + TIR)^(1/12) − 1 · TNA = 12 × TEM · Spread = TNA − TAMAR · "
+               ":blue[**En azul: duales**], valuados por su pata TAMAR (TAMAR + margen).")
 
     st.subheader("CER")
     _, cer_ref = fw.cer_referencia(liq, cer, feriados)
-    base_cer = fw.lecer_a_fecha(lecer, cer_ref)
+    dua_c = duales_cer[duales_cer.emision <= fecha_px]
+    base_cer = (fw.lecer_a_fecha(pd.concat([lecer, dua_c], ignore_index=True), cer_ref)
+                .sort_values("vencimiento", kind="stable"))
     def calc_cer(df):
         df["tea"], df["tir"], _ = tasas_monitor(df.vf, df.precio, df.dias)
         return df
-    tabla_monitor("cer", base_cer, liq, {"tea": "TEA real", "tir": "TIR real"}, calc_cer)
+    tabla_monitor("cer", base_cer, liq, {"tea": "TEA real", "tir": "TIR real"}, calc_cer,
+                  azules=set(dua_c.ticker))
     st.caption(f"Pago con el CER de referencia ({cer_ref:,.4f}). TEA real = (pago / precio − 1) × 365 / "
-               "días (lineal, como en tu planilla) · TIR real = (pago / precio)^(365/días) − 1")
+               "días (lineal, como en tu planilla) · TIR real = (pago / precio)^(365/días) − 1 · "
+               ":blue[**En azul: duales**], valuados por su pata CER (CER + tasa).")
 
 
 if seccion == "Monitor":
