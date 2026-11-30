@@ -1001,16 +1001,17 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
         return
     df["precio"] = [manual.get(t, m) for t, m in zip(df.ticker, df.mercado)]
     df["dias"] = [(v - liq).days for v in df.vencimiento]
+    df["var"] = df.precio / df.ticker.map(precios_ayer) - 1
     df = calcular(df)
-    vista = df[["ticker", "vencimiento", "dias", "precio"] + list(columnas)].rename(columns={
-        "ticker": "Ticker", "vencimiento": "Vencimiento", "dias": "Días", "precio": "Precio ✏️",
+    vista = df[["ticker", "precio", "var"] + list(columnas)].rename(columns={
+        "ticker": "Ticker", "precio": "Precio ✏️", "var": "Var. %",
         **{k: v for k, v in columnas.items()}})
     vista["Ticker"] = [t + (" ✏️" if t in manual else "") for t in vista["Ticker"]]
-    cfg = {"Vencimiento": st.column_config.DateColumn(format="DD-MM-YYYY"),
-           "Precio ✏️": st.column_config.NumberColumn(format="%.4f", min_value=0.0, step=0.0001)}
+    cfg = {"Precio ✏️": st.column_config.NumberColumn(format="%.4f", min_value=0.0, step=0.0001),
+           "Var. %": st.column_config.NumberColumn(format="%+.2f%%")}
     cfg.update({v: st.column_config.NumberColumn(format="%.2f%%") for v in columnas.values()})
     vista_pct = vista.copy()
-    for v in columnas.values():
+    for v in ["Var. %", *columnas.values()]:
         vista_pct[v] = vista_pct[v] * 100
     n = st.session_state.get(f"{clave}_n", 0)
     ed = st.data_editor(vista_pct, key=f"{clave}_ed_{n}", hide_index=True, use_container_width=True,
@@ -1033,10 +1034,22 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
         st.rerun()
 
 
+def cierre_anterior():
+    """Último cierre de cada bono anterior a la fecha de los precios (para la variación diaria)."""
+    previo = hist[hist.index < fecha_px]
+    if previo.empty:
+        return pd.Series(dtype=float), None
+    return previo.ffill().iloc[-1], previo.index[-1]
+
+
+precios_ayer, fecha_ayer = cierre_anterior()
+
+
 def vista_monitor():
     liq = fw.sumar_habiles(fecha_px, plazo, feriados) if plazo else fecha_px
     tamar_hoy = float(tamar.iloc[-1])
-    st.caption(f"**Precios:** {fuente} ({fecha_px:%d-%m-%Y}) · **Liquidación:** {liq:%d-%m-%Y} · "
+    ayer = f" · **Var. %** contra el cierre del {fecha_ayer:%d-%m-%Y}" if fecha_ayer else ""
+    st.caption(f"**Precios:** {fuente} ({fecha_px:%d-%m-%Y}) · **Liquidación:** {liq:%d-%m-%Y}{ayer} · "
                "Precio cada 100 VN; tocá un precio para recalcular esa fila.")
 
     st.subheader("Tasa fija")
