@@ -75,7 +75,7 @@ venc_hd = hd.set_index("ticker").vencimiento
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.title("Renta fija")
-    seccion = st.radio("Sección", ["Forwards", "Curvas", "Opción duales", "Canje MEP/Cable"],
+    seccion = st.radio("Sección", ["Monitor", "Forwards", "Curvas", "Opción duales", "Canje MEP/Cable"],
                        key="seccion")
     st.markdown("---")
     st.header("Parámetros")
@@ -120,7 +120,8 @@ else:
     precios_hoy, fecha_px, fuente = hist.iloc[-1], hist.index[-1], "último cierre (Excel)"
 
 st.title({"Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
-          "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable"}[seccion])
+          "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
+          "Monitor": "Monitor de pesos"}[seccion])
 
 # Precios en vivo editables a mano (se resetean al traer precios nuevos de 1816)
 if live is not None:
@@ -975,7 +976,108 @@ def vista_opcion_duales():
                            "opcion_duales.csv", "text/csv", key="dl_opc")
 
 
-if seccion == "Curvas":
+# ---------------------------------------------------------------- monitor
+def tasas_monitor(vf, precio, dias):
+    """Convenciones de la planilla: TNA lineal, TIR compuesta (365) y TEM = (1+TIR)^(1/12) − 1."""
+    f = np.asarray(vf, dtype=float) / np.asarray(precio, dtype=float)
+    d = np.asarray(dias, dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        tna_lineal = (f - 1) * 365 / d
+        tir = f ** (365 / d) - 1
+        tem = (1 + tir) ** (1 / 12) - 1
+    return tna_lineal, tir, tem
+
+
+def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcular):
+    """Tabla con el precio editable: al cambiarlo se recalculan las tasas de esa fila.
+    bonos: ticker, vencimiento, vf. calcular(df) agrega las columnas de tasas."""
+    clave = f"mon_px_{nombre}"
+    manual = st.session_state.setdefault(clave, {})
+    df = bonos[bonos.vencimiento > liq][["ticker", "vencimiento", "vf"]].copy()
+    df["mercado"] = df.ticker.map(precios_hoy)
+    df = df.dropna(subset=["mercado"]) if not manual else df[df.mercado.notna() | df.ticker.isin(manual)]
+    if df.empty:
+        st.info(f"No hay {nombre} con precio.")
+        return
+    df["precio"] = [manual.get(t, m) for t, m in zip(df.ticker, df.mercado)]
+    df["dias"] = [(v - liq).days for v in df.vencimiento]
+    df = calcular(df)
+    vista = df[["ticker", "vencimiento", "dias", "precio"] + list(columnas)].rename(columns={
+        "ticker": "Ticker", "vencimiento": "Vencimiento", "dias": "Días", "precio": "Precio ✏️",
+        **{k: v for k, v in columnas.items()}})
+    vista["Ticker"] = [t + (" ✏️" if t in manual else "") for t in vista["Ticker"]]
+    cfg = {"Vencimiento": st.column_config.DateColumn(format="DD-MM-YYYY"),
+           "Precio ✏️": st.column_config.NumberColumn(format="%.4f", min_value=0.0, step=0.0001)}
+    cfg.update({v: st.column_config.NumberColumn(format="%.2f%%") for v in columnas.values()})
+    vista_pct = vista.copy()
+    for v in columnas.values():
+        vista_pct[v] = vista_pct[v] * 100
+    n = st.session_state.get(f"{clave}_n", 0)
+    ed = st.data_editor(vista_pct, key=f"{clave}_ed_{n}", hide_index=True, use_container_width=True,
+                        disabled=[c for c in vista_pct.columns if c != "Precio ✏️"], column_config=cfg)
+    cambios = False
+    for t, p_ed, p_mer in zip(df.ticker, ed["Precio ✏️"], df.mercado):
+        if pd.notna(p_ed) and abs(p_ed - manual.get(t, p_mer)) > 1e-12:
+            if pd.notna(p_mer) and abs(p_ed - p_mer) < 1e-12:
+                manual.pop(t, None)
+            else:
+                manual[t] = float(p_ed)
+            cambios = True
+    if cambios:
+        st.session_state[clave] = manual
+        st.session_state[f"{clave}_n"] = n + 1
+        st.rerun()
+    if manual and st.button(f"↩️ Volver a precios de mercado ({', '.join(manual)})", key=f"{clave}_reset"):
+        st.session_state[clave] = {}
+        st.session_state[f"{clave}_n"] = n + 1
+        st.rerun()
+
+
+def vista_monitor():
+    liq = fw.sumar_habiles(fecha_px, plazo, feriados) if plazo else fecha_px
+    tamar_hoy = float(tamar.iloc[-1])
+    st.caption(f"**Precios:** {fuente} ({fecha_px:%d-%m-%Y}) · **Liquidación:** {liq:%d-%m-%Y} · "
+               "Precio cada 100 VN; tocá un precio para recalcular esa fila.")
+
+    st.subheader("Tasa fija")
+    def calc_lecaps(df):
+        df["tna"], df["tir"], df["tem"] = tasas_monitor(df.vf, df.precio, df.dias)
+        return df
+    tabla_monitor("lecaps", lecaps, liq, {"tna": "TNA", "tir": "TIR", "tem": "TEM"}, calc_lecaps)
+    st.caption("TNA = (pago / precio − 1) × 365 / días · TIR = (pago / precio)^(365/días) − 1 · "
+               "TEM = (1 + TIR)^(1/12) − 1")
+
+    st.subheader("TAMAR")
+    c1, c2 = st.columns([1, 3])
+    tamar_ref = c1.number_input("TAMAR para el spread (TNA %)", min_value=0.0, max_value=200.0,
+                                value=round(tamar_hoy * 100, 4), step=0.25, format="%.4f",
+                                key="mon_tamar") / 100
+    c2.markdown(f"Última TAMAR publicada: **{tamar_hoy:.4%}** ({tamar.index[-1]:%d-%m-%Y}). El pago de "
+                "cada Letam se proyecta con esa TAMAR constante para lo que falta publicar.")
+    base_ltm = fw.letam_a_fecha(letam, fecha_px, tamar, tamar_ref, feriados)
+    def calc_letam(df):
+        _, tir, tem = tasas_monitor(df.vf, df.precio, df.dias)
+        df["tna"], df["tem"] = tem * 12, tem
+        df["spread"] = df.tna - tamar_ref
+        return df
+    tabla_monitor("letam", base_ltm, liq, {"tna": "TNA", "spread": "Spread", "tem": "TEM"}, calc_letam)
+    st.caption("TEM = (1 + TIR)^(1/12) − 1 · TNA = 12 × TEM · Spread = TNA − TAMAR")
+
+    st.subheader("CER")
+    _, cer_ref = fw.cer_referencia(liq, cer, feriados)
+    base_cer = fw.lecer_a_fecha(lecer, cer_ref)
+    def calc_cer(df):
+        df["tea"], df["tir"], _ = tasas_monitor(df.vf, df.precio, df.dias)
+        return df
+    tabla_monitor("cer", base_cer, liq, {"tea": "TEA real", "tir": "TIR real"}, calc_cer)
+    st.caption(f"Pago con el CER de referencia ({cer_ref:,.4f}). TEA real = (pago / precio − 1) × 365 / "
+               "días (lineal, como en tu planilla) · TIR real = (pago / precio)^(365/días) − 1")
+
+
+if seccion == "Monitor":
+    vista_monitor()
+
+elif seccion == "Curvas":
     vista_curvas()
 
 elif seccion == "Opción duales":
