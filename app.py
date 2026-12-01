@@ -989,7 +989,7 @@ def tasas_monitor(vf, precio, dias):
 
 
 def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcular,
-                  azules: set | None = None):
+                  azules: set | None = None, violetas: set | None = None):
     """Tabla con el precio editable: al cambiarlo se recalculan las tasas de esa fila.
     bonos: ticker, vencimiento, vf. calcular(df) agrega las columnas de tasas."""
     clave = f"mon_px_{nombre}"
@@ -1019,10 +1019,11 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
         if pd.isna(v) or abs(v) < 0.005:
             return ""
         return "color: #16a34a" if v > 0 else "color: #dc2626"
-    azules = azules or set()
-    def color_fila(fila):  # duales en azul (menos la variación, que va verde/rojo)
-        azul = fila["Ticker"].replace(" ✏️", "") in azules
-        return ["color: #2563eb" if azul and c not in ("Var. %", "Precio ✏️") else "" for c in fila.index]
+    azules, violetas = azules or set(), violetas or set()
+    def color_fila(fila):  # duales en azul, CER ya fijos en violeta (menos la variación: verde/rojo)
+        t = fila["Ticker"].replace(" ✏️", "")
+        color = "color: #2563eb" if t in azules else "color: #9333ea" if t in violetas else ""
+        return [color if c not in ("Var. %", "Precio ✏️") else "" for c in fila.index]
     estilo = (vista_pct.style.apply(color_fila, axis=1)
               .map(color_var, subset=["Var. %"]).set_uuid(clave))
     ed = st.data_editor(estilo, key=f"{clave}_ed_{n}", hide_index=True, use_container_width=True,
@@ -1067,9 +1068,17 @@ def vista_monitor():
     def calc_lecaps(df):
         df["tna"], df["tir"], df["tem"] = tasas_monitor(df.vf, df.precio, df.dias)
         return df
-    tabla_monitor("lecaps", lecaps, liq, {"tna": "TNA", "tir": "TIR", "tem": "TEM"}, calc_lecaps)
+    # CER (y duales) que ya conocen el CER del vencimiento: pago nominal fijo → van con las Lecaps
+    base_cer_todos = pd.concat([lecer, duales_cer[duales_cer.emision <= fecha_px]], ignore_index=True)
+    cer_fijos = fw.cer_fijos_como_lecap(base_cer_todos, fecha_px, cer, feriados)
+    base_fija = (pd.concat([lecaps, cer_fijos], ignore_index=True)
+                 .sort_values("vencimiento", kind="stable"))
+    tabla_monitor("lecaps", base_fija, liq, {"tna": "TNA", "tir": "TIR", "tem": "TEM"}, calc_lecaps,
+                  violetas=set(cer_fijos.ticker))
     st.caption("TNA = (pago / precio − 1) × 365 / días · TIR = (pago / precio)^(365/días) − 1 · "
-               "TEM = (1 + TIR)^(1/12) − 1")
+               "TEM = (1 + TIR)^(1/12) − 1"
+               + (" · :violet[**En violeta: CER con el CER del vencimiento ya publicado**] "
+                  "(pago nominal conocido, ahora son tasa fija)" if len(cer_fijos) else ""))
 
     st.subheader("TAMAR")
     c1, c2 = st.columns([1, 3])
@@ -1096,6 +1105,7 @@ def vista_monitor():
     dua_c = duales_cer[duales_cer.emision <= fecha_px]
     base_cer = (fw.lecer_a_fecha(pd.concat([lecer, dua_c], ignore_index=True), cer_ref)
                 .sort_values("vencimiento", kind="stable"))
+    base_cer = base_cer[~base_cer.ticker.isin(cer_fijos.ticker)]
     def calc_cer(df):
         df["tea"], df["tir"], _ = tasas_monitor(df.vf, df.precio, df.dias)
         return df

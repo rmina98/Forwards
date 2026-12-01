@@ -457,6 +457,17 @@ def cer_ya_fijo(lecer: pd.DataFrame, fecha_op: date, cer: pd.Series,
     return [t for t, v in zip(lecer.ticker, lecer.vencimiento) if ref_cer_vto(v, feriados) <= lim]
 
 
+def cer_fijos_como_lecap(lecer: pd.DataFrame, fecha_op: date, cer: pd.Series,
+                         feriados: set[date]) -> pd.DataFrame:
+    """Bonos CER que ya conocen el CER del vencimiento, con su pago nominal fijo en 'vf'
+    (vf_base × CER publicado del día de referencia del pago): se miran como una Lecap."""
+    fijos = cer_ya_fijo(lecer, fecha_op, cer, feriados)
+    df = lecer[lecer.ticker.isin(fijos)].copy()
+    df["cer_ref_vto"] = [float(cer.loc[:ref_cer_vto(v, feriados)].iloc[-1]) for v in df.vencimiento]
+    df["vf"] = df["vf_base"] * df["cer_ref_vto"]
+    return df
+
+
 # ================================================================ CURVAS AJUSTADAS
 MIN_PUNTOS_NS = 6
 
