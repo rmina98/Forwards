@@ -989,7 +989,7 @@ def tasas_monitor(vf, precio, dias):
 
 
 def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcular,
-                  azules: set | None = None, violetas: set | None = None):
+                  azules: set | None = None, violetas: set | None = None, textos: dict | None = None):
     """Tabla con el precio editable: al cambiarlo se recalculan las tasas de esa fila.
     bonos: ticker, vencimiento, vf. calcular(df) agrega las columnas de tasas."""
     clave = f"mon_px_{nombre}"
@@ -1004,9 +1004,9 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
     df["dias"] = [(v - liq).days for v in df.vencimiento]
     df["var"] = df.precio / df.ticker.map(precios_ayer) - 1
     df = calcular(df)
-    vista = df[["ticker", "precio", "var"] + list(columnas)].rename(columns={
-        "ticker": "Ticker", "precio": "Precio ✏️", "var": "Var. %",
-        **{k: v for k, v in columnas.items()}})
+    textos = textos or {}
+    vista = df[["ticker", "precio", "var"] + list(columnas) + list(textos)].rename(columns={
+        "ticker": "Ticker", "precio": "Precio ✏️", "var": "Var. %", **columnas, **textos})
     vista["Ticker"] = [t + (" ✏️" if t in manual else "") for t in vista["Ticker"]]
     cfg = {"Precio ✏️": st.column_config.NumberColumn(format="%.4f", min_value=0.0, step=0.0001),
            "Var. %": st.column_config.NumberColumn(format="%+.2f%%")}
@@ -1080,6 +1080,12 @@ def vista_monitor():
                + (" · :violet[**En violeta: CER con el CER del vencimiento ya publicado**] "
                   "(pago nominal conocido, ahora son tasa fija)" if len(cer_fijos) else ""))
 
+    # Tasa fija de referencia para los break-evens: Lecaps con los precios de la tabla (y los editados)
+    px_fija = precios_hoy.copy()
+    for t, p in st.session_state.get("mon_px_lecaps", {}).items():
+        px_fija[t] = p
+    ref_fija = fw.referencia_tasa_fija(px_fija, lecaps, liq)
+
     st.subheader("TAMAR")
     c1, c2 = st.columns([1, 3])
     tamar_ref = c1.number_input("TAMAR para el spread (TNA %)", min_value=0.0, max_value=200.0,
@@ -1094,11 +1100,20 @@ def vista_monitor():
         _, tir, tem = tasas_monitor(df.vf, df.precio, df.dias)
         df["tna"], df["tem"] = tem * 12, tem
         df["spread"] = df.tna - tamar_ref
+        b = base_ltm.set_index("ticker")
+        refs = [ref_fija(v) for v in df.vencimiento]
+        df["tamar_be"] = [fw.tamar_be(p, b.at[t, "emision"], v, b.at[t, "margen"], liq, fecha_px, r,
+                                      tamar, feriados)
+                          for t, p, v, (r, _) in zip(df.ticker, df.precio, df.vencimiento, refs)]
+        df["contra"] = [c for _, c in refs]
         return df
-    tabla_monitor("letam", base_ltm, liq, {"tna": "TNA", "spread": "Spread", "tem": "TEM"}, calc_letam,
-                  azules=set(dua_t.ticker))
+    tabla_monitor("letam", base_ltm, liq,
+                  {"tna": "TNA", "spread": "Spread", "tem": "TEM", "tamar_be": "TAMAR BE"}, calc_letam,
+                  azules=set(dua_t.ticker), textos={"contra": "BE contra"})
     st.caption("TEM = (1 + TIR)^(1/12) − 1 · TNA = 12 × TEM · Spread = TNA − TAMAR · "
-               ":blue[**En azul: duales**], valuados por su pata TAMAR (TAMAR + margen).")
+               "**TAMAR BE**: la TAMAR (TNA) constante para los días de la ventana que faltan publicar con "
+               "la que la Letam rinde igual que la tasa fija · :blue[**En azul: duales**], valuados por su "
+               "pata TAMAR (TAMAR + margen).")
 
     st.subheader("CER")
     _, cer_ref = fw.cer_referencia(liq, cer, feriados)
@@ -1108,12 +1123,26 @@ def vista_monitor():
     base_cer = base_cer[~base_cer.ticker.isin(cer_fijos.ticker)]
     def calc_cer(df):
         df["tea"], df["tir"], _ = tasas_monitor(df.vf, df.precio, df.dias)
+        b = base_cer.set_index("ticker")
+        refs = [ref_fija(v) for v in df.vencimiento]
+        be = [fw.inflacion_be(p, b.at[t, "cer_ini"], b.at[t, "tasa"], v, liq, r, cer, feriados)
+              for t, p, v, (r, _) in zip(df.ticker, df.precio, df.vencimiento, refs)]
+        df["be_tem"] = [x[0] for x in be]
+        df["be_tea"] = [x[1] for x in be]
+        df["contra"] = [c for _, c in refs]
         return df
-    tabla_monitor("cer", base_cer, liq, {"tea": "TEA real", "tir": "TIR real"}, calc_cer,
-                  azules=set(dua_c.ticker))
+    tabla_monitor("cer", base_cer, liq,
+                  {"tea": "TEA real", "tir": "TIR real", "be_tem": "Infl. BE (TEM)", "be_tea": "Infl. BE (TEA)"},
+                  calc_cer, azules=set(dua_c.ticker), textos={"contra": "BE contra"})
     st.caption(f"Pago con el CER de referencia ({cer_ref:,.4f}). TEA real = (pago / precio − 1) × 365 / "
                "días (lineal, como en tu planilla) · TIR real = (pago / precio)^(365/días) − 1 · "
-               ":blue[**En azul: duales**], valuados por su pata CER (CER + tasa).")
+               "**Infl. BE**: inflación mensual del tramo con CER todavía desconocido (hasta el CER de "
+               f"referencia del pago; último CER cargado {cer.index[-1]:%d-%m-%Y}) con la que el CER rinde "
+               "igual que la tasa fija · :blue[**En azul: duales**], valuados por su pata CER (CER + tasa).")
+    st.caption("**BE contra:** la Lecap del mismo vencimiento si tiene precio; si no, la curva de Lecaps "
+               "ajustada (Nelson-Siegel). **curva plana ⚠️** = el bono vence después de la Lecap más larga (o antes "
+               "de la más corta): se usa la TIR del extremo de la curva, así que ese break-even es solo "
+               "orientativo. Usa los precios de la tabla de tasa fija, incluidos los que cambies a mano.")
 
 
 if seccion == "Monitor":

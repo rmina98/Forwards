@@ -953,3 +953,122 @@ def lecer_nominal(lecer: pd.DataFrame, cer: pd.Series, inflacion, feriados: set[
     df["cer_proyectado"] = [r > cer.index[-1] for r in refs]
     df["vf"] = df["vf_base"] * df["cer_ref_vto"]
     return df
+
+
+# ================================================================ BREAK-EVENS (metodología de app_BE)
+def fin_periodo_cer(f: date) -> date:
+    """Día 15 con que termina el período CER (16 → 15) que contiene a f."""
+    if f.day <= 15:
+        return date(f.year, f.month, 15)
+    return date(f.year + 1, 1, 15) if f.month == 12 else date(f.year, f.month + 1, 15)
+
+
+def meses_efectivos_cer(f_ini: date, f_fin: date) -> float:
+    """N de meses efectivos entre dos fechas según los períodos CER del BCRA (16 → 15)."""
+    if f_ini >= f_fin:
+        return 0.0
+    n, actual = 0.0, f_ini
+    while actual < f_fin:
+        if actual.day >= 16:
+            ini_p = date(actual.year, actual.month, 16)
+        else:
+            ini_p = date(actual.year - 1, 12, 16) if actual.month == 1 else date(actual.year, actual.month - 1, 16)
+        fin_p = fin_periodo_cer(actual)
+        tramo = (min(f_fin, fin_p) - actual).days + (0 if actual == f_ini else 1)
+        if tramo > 0:
+            n += tramo / ((fin_p - ini_p).days + 1)
+        actual = fin_p + timedelta(days=1)
+    return n
+
+
+def cer_conocido_hasta(cer: pd.Series, f_corte: date) -> tuple[date | None, float]:
+    """Último CER publicado <= f_corte. Si la serie termina antes pero dentro del mismo período CER,
+    completa con la tasa diaria del período (el CER de todo el período ya está determinado)."""
+    d = cer.loc[:f_corte]
+    if d.empty:
+        return None, float("nan")
+    f_u, c_u = d.index[-1], float(d.iloc[-1])
+    if f_u < f_corte and fin_periodo_cer(f_u) == fin_periodo_cer(f_corte):
+        ini_p = fin_periodo_cer(f_u) - timedelta(days=1)
+        ini_p = date(ini_p.year, ini_p.month, 16) if ini_p.day >= 16 else (
+            date(ini_p.year - 1, 12, 16) if ini_p.month == 1 else date(ini_p.year, ini_p.month - 1, 16))
+        base = d.loc[ini_p:]
+        base = base[base.index < f_u]
+        if len(base):
+            dias = (f_u - base.index[0]).days
+            if dias > 0:
+                g = (c_u / float(base.iloc[0])) ** (1 / dias)
+                c_u *= g ** (f_corte - f_u).days
+                f_u = f_corte
+    return f_u, c_u
+
+
+def referencia_tasa_fija(precios: pd.Series, lecaps: pd.DataFrame, liquidacion: date,
+                         modelo: str = "Nelson-Siegel"):
+    """Devuelve f(vencimiento) → (TIR fija TEA, contra qué): la Lecap del mismo vencimiento si tiene
+    precio; si no, la curva de Lecaps ajustada (plana fuera del rango de plazos)."""
+    pts = puntos_cero_cupon(precios, lecaps, liquidacion).dropna(subset=["TIR", "duration"])
+    mismo = {v: (t, r) for v, t, r in zip(pts.vencimiento, pts.ticker, pts.TIR)}
+    fn = None
+    if len(pts) >= 3:
+        fn, _ = ajustar_curva(pts.duration, pts.TIR, modelo)
+    lo, hi = (float(pts.duration.min()), float(pts.duration.max())) if len(pts) else (0.0, 0.0)
+
+    def tir(vencimiento: date) -> tuple[float, str]:
+        if vencimiento in mismo:
+            t, r = mismo[vencimiento]
+            return float(r), t
+        if fn is None:
+            return float("nan"), ""
+        plazo = (vencimiento - liquidacion).days / 365
+        etiqueta = "curva" if lo - 1e-9 <= plazo <= hi + 1e-9 else "curva plana ⚠️"
+        return float(fn(np.clip(np.array([plazo]), lo, hi))[0]), etiqueta
+    return tir
+
+
+def inflacion_be(precio: float, cer_ini: float, tasa: float, vencimiento: date, liquidacion: date,
+                 tir_fija: float, cer: pd.Series, feriados: set[date]) -> tuple[float, float, float]:
+    """Inflación break-even CER vs tasa fija (como app_BE): los pesos que tiene que pagar el CER para
+    rendir la TIR fija → CER requerido al día de referencia del pago → inflación mensual del tramo
+    que todavía no se conoce. Devuelve (TEM BE, TEA BE, meses del tramo desconocido)."""
+    nan = (float("nan"),) * 3
+    dias = (vencimiento - liquidacion).days
+    if dias <= 0 or not np.isfinite(tir_fija) or not precio or not np.isfinite(precio):
+        return nan
+    pesos = precio * (1 + tir_fija) ** (dias / 365)
+    cer_req = pesos / (100 * (1 + tasa)) * cer_ini
+    f_ref = ref_cer_vto(vencimiento, feriados)
+    f_u, c_u = cer_conocido_hasta(cer, min(f_ref, fin_periodo_cer(cer.index[-1])))
+    if f_u is None or f_u >= f_ref:
+        return nan  # el CER del pago ya se conoce: no hay inflación que implicar
+    n = meses_efectivos_cer(f_u, f_ref)
+    if n <= 0:
+        return nan
+    tem = (cer_req / c_u) ** (1 / n) - 1
+    return tem, (1 + tem) ** 12 - 1, n
+
+
+def tamar_be(precio: float, emision: date, vencimiento: date, margen: float, liquidacion: date,
+             fecha_op: date, tir_fija: float, tamar: pd.Series, feriados: set[date],
+             rezago: int = 10) -> float:
+    """TAMAR break-even Letam vs tasa fija (como app_BE): la TAMAR constante (TNA) para los días de
+    la ventana que faltan publicar que hace que la Letam rinda lo mismo que la tasa fija."""
+    dias = (vencimiento - liquidacion).days
+    if dias <= 0 or not np.isfinite(tir_fija) or not precio or not np.isfinite(precio):
+        return float("nan")
+    vf_obj = precio * (1 + tir_fija) ** (dias / 365)
+    meses = dias360(emision, vencimiento) / 30
+    tem = (vf_obj / 100) ** (1 / meses) - 1
+    tna_total = ((1 + tem) ** (12 * 32 / 365) - 1) * 365 / 32   # inversa de tem_tamar
+    prom_req = tna_total - margen
+    ini = restar_habiles(proximo_habil(emision, feriados), rezago, feriados)
+    fin = restar_habiles(proximo_habil(vencimiento, feriados), rezago, feriados)
+    corte = min(fecha_op, tamar.index[-1]) if len(tamar) else fecha_op
+    conocidos = tamar.loc[ini:min(fin, corte)]
+    n_fut, d = 0, max(ini, corte + timedelta(days=1))
+    while d <= fin:
+        n_fut += es_habil(d, feriados)
+        d += timedelta(days=1)
+    if n_fut == 0:
+        return float("nan")  # la ventana ya cerró: la Letam es tasa fija
+    return (prom_req * (len(conocidos) + n_fut) - float(conocidos.sum())) / n_fut
