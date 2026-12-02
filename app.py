@@ -9,6 +9,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+import breakeven as be
 import forwards as fw
 from api_1816 import get_live_prices
 
@@ -64,6 +65,7 @@ hd_d = [t + "D" for t in hd.ticker]
 hd_c = [t + "C" for t in hd.ticker]
 todos = (lecaps.ticker.tolist() + lecer.ticker.tolist() + letam.ticker.tolist()
          + duales.ticker.tolist() + hd_d + hd_c)
+be_lec, be_cer, be_let, be_indice, be_tamar = be.tablas_be(lecaps, lecer, letam, cer, tamar)
 duales_cer = fw.duales_como_cer(duales)      # pata CER, formato LECER
 duales_tamar = fw.duales_como_tamar(duales)  # pata TAMAR, formato Letam
 es_dual = set(duales.ticker)
@@ -75,7 +77,7 @@ venc_hd = hd.set_index("ticker").vencimiento
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.title("Renta fija")
-    seccion = st.radio("Sección", ["Monitor", "Forwards", "Curvas", "Opción duales", "Canje MEP/Cable"],
+    seccion = st.radio("Sección", ["Monitor", "Forwards", "Curvas", "Break-even", "Opción duales", "Canje MEP/Cable"],
                        key="seccion")
     st.markdown("---")
     st.header("Parámetros")
@@ -121,7 +123,7 @@ else:
 
 st.title({"Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
           "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
-          "Monitor": "Monitor de pesos"}[seccion])
+          "Monitor": "Monitor de pesos", "Break-even": "Break-evens"}[seccion])
 
 # Precios en vivo editables a mano (se resetean al traer precios nuevos de 1816)
 if live is not None:
@@ -989,7 +991,7 @@ def tasas_monitor(vf, precio, dias):
 
 
 def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcular,
-                  azules: set | None = None, violetas: set | None = None, textos: dict | None = None):
+                  azules: set | None = None, violetas: set | None = None):
     """Tabla con el precio editable: al cambiarlo se recalculan las tasas de esa fila.
     bonos: ticker, vencimiento, vf. calcular(df) agrega las columnas de tasas."""
     clave = f"mon_px_{nombre}"
@@ -1004,9 +1006,9 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
     df["dias"] = [(v - liq).days for v in df.vencimiento]
     df["var"] = df.precio / df.ticker.map(precios_ayer) - 1
     df = calcular(df)
-    textos = textos or {}
-    vista = df[["ticker", "precio", "var"] + list(columnas) + list(textos)].rename(columns={
-        "ticker": "Ticker", "precio": "Precio ✏️", "var": "Var. %", **columnas, **textos})
+    vista = df[["ticker", "precio", "var"] + list(columnas)].rename(columns={
+        "ticker": "Ticker", "precio": "Precio ✏️", "var": "Var. %",
+        **{k: v for k, v in columnas.items()}})
     vista["Ticker"] = [t + (" ✏️" if t in manual else "") for t in vista["Ticker"]]
     cfg = {"Precio ✏️": st.column_config.NumberColumn(format="%.4f", min_value=0.0, step=0.0001),
            "Var. %": st.column_config.NumberColumn(format="%+.2f%%")}
@@ -1080,12 +1082,6 @@ def vista_monitor():
                + (" · :violet[**En violeta: CER con el CER del vencimiento ya publicado**] "
                   "(pago nominal conocido, ahora son tasa fija)" if len(cer_fijos) else ""))
 
-    # Tasa fija de referencia para los break-evens: Lecaps con los precios de la tabla (y los editados)
-    px_fija = precios_hoy.copy()
-    for t, p in st.session_state.get("mon_px_lecaps", {}).items():
-        px_fija[t] = p
-    ref_fija = fw.referencia_tasa_fija(px_fija, lecaps, liq)
-
     st.subheader("TAMAR")
     c1, c2 = st.columns([1, 3])
     tamar_ref = c1.number_input("TAMAR para el spread (TNA %)", min_value=0.0, max_value=200.0,
@@ -1100,20 +1096,11 @@ def vista_monitor():
         _, tir, tem = tasas_monitor(df.vf, df.precio, df.dias)
         df["tna"], df["tem"] = tem * 12, tem
         df["spread"] = df.tna - tamar_ref
-        b = base_ltm.set_index("ticker")
-        refs = [ref_fija(v) for v in df.vencimiento]
-        df["tamar_be"] = [fw.tamar_be(p, b.at[t, "emision"], v, b.at[t, "margen"], liq, fecha_px, r,
-                                      tamar, feriados)
-                          for t, p, v, (r, _) in zip(df.ticker, df.precio, df.vencimiento, refs)]
-        df["contra"] = [c for _, c in refs]
         return df
-    tabla_monitor("letam", base_ltm, liq,
-                  {"tna": "TNA", "spread": "Spread", "tem": "TEM", "tamar_be": "TAMAR BE"}, calc_letam,
-                  azules=set(dua_t.ticker), textos={"contra": "BE contra"})
+    tabla_monitor("letam", base_ltm, liq, {"tna": "TNA", "spread": "Spread", "tem": "TEM"}, calc_letam,
+                  azules=set(dua_t.ticker))
     st.caption("TEM = (1 + TIR)^(1/12) − 1 · TNA = 12 × TEM · Spread = TNA − TAMAR · "
-               "**TAMAR BE**: la TAMAR (TNA) constante para los días de la ventana que faltan publicar con "
-               "la que la Letam rinde igual que la tasa fija · :blue[**En azul: duales**], valuados por su "
-               "pata TAMAR (TAMAR + margen).")
+               ":blue[**En azul: duales**], valuados por su pata TAMAR (TAMAR + margen).")
 
     st.subheader("CER")
     _, cer_ref = fw.cer_referencia(liq, cer, feriados)
@@ -1123,30 +1110,340 @@ def vista_monitor():
     base_cer = base_cer[~base_cer.ticker.isin(cer_fijos.ticker)]
     def calc_cer(df):
         df["tea"], df["tir"], _ = tasas_monitor(df.vf, df.precio, df.dias)
-        b = base_cer.set_index("ticker")
-        refs = [ref_fija(v) for v in df.vencimiento]
-        be = [fw.inflacion_be(p, b.at[t, "cer_ini"], b.at[t, "tasa"], v, liq, r, cer, feriados)
-              for t, p, v, (r, _) in zip(df.ticker, df.precio, df.vencimiento, refs)]
-        df["be_tem"] = [x[0] for x in be]
-        df["be_tea"] = [x[1] for x in be]
-        df["contra"] = [c for _, c in refs]
         return df
-    tabla_monitor("cer", base_cer, liq,
-                  {"tea": "TEA real", "tir": "TIR real", "be_tem": "Infl. BE (TEM)", "be_tea": "Infl. BE (TEA)"},
-                  calc_cer, azules=set(dua_c.ticker), textos={"contra": "BE contra"})
+    tabla_monitor("cer", base_cer, liq, {"tea": "TEA real", "tir": "TIR real"}, calc_cer,
+                  azules=set(dua_c.ticker))
     st.caption(f"Pago con el CER de referencia ({cer_ref:,.4f}). TEA real = (pago / precio − 1) × 365 / "
                "días (lineal, como en tu planilla) · TIR real = (pago / precio)^(365/días) − 1 · "
-               "**Infl. BE**: inflación mensual del tramo con CER todavía desconocido (hasta el CER de "
-               f"referencia del pago; último CER cargado {cer.index[-1]:%d-%m-%Y}) con la que el CER rinde "
-               "igual que la tasa fija · :blue[**En azul: duales**], valuados por su pata CER (CER + tasa).")
-    st.caption("**BE contra:** la Lecap del mismo vencimiento si tiene precio; si no, la curva de Lecaps "
-               "ajustada (Nelson-Siegel). **curva plana ⚠️** = el bono vence después de la Lecap más larga (o antes "
-               "de la más corta): se usa la TIR del extremo de la curva, así que ese break-even es solo "
-               "orientativo. Usa los precios de la tabla de tasa fija, incluidos los que cambies a mano.")
+               ":blue[**En azul: duales**], valuados por su pata CER (CER + tasa).")
+
+
+# ---------------------------------------------------------------- break-evens (réplica de app_BE)
+BE_COLORES = {"be": {"claro": "#2a78d6", "oscuro": "#3987e5"},
+              "comp": {"claro": "#eb6834", "oscuro": "#d95926"}}
+BE_SUPERFICIE = {"claro": "#ffffff", "oscuro": "#0e1117"}
+BE_CSS = """
+<style>
+.kpi, .kpi * {font-family: system-ui, -apple-system, "Segoe UI", sans-serif;}
+.kpi {border: 1px solid rgba(128,128,128,.28); border-radius: 12px; padding: 12px 16px;}
+.kpi .lbl {font-size: .78rem; opacity: .72;}
+.kpi .val {font-size: 1.35rem; font-weight: 600; line-height: 1.25; margin-top: 2px;}
+.kpi .sub {font-size: .78rem; opacity: .65; margin-top: 2px;}
+.kpi.hero {padding: 18px 24px; border-left: 6px solid var(--kpi-accent, #2a78d6);}
+.kpi.hero .lbl {font-size: .95rem;}
+.kpi.hero .val {font-size: 3.6rem; font-weight: 700; line-height: 1.1; letter-spacing: -.01em;}
+.kpi.hero .sub {font-size: .9rem; margin-top: 6px;}
+</style>
+"""
+
+
+def _be_modo():
+    try:
+        return "oscuro" if st.context.theme.type == "dark" else "claro"
+    except Exception:
+        return "claro"
+
+
+def _be_color(nombre):
+    return BE_COLORES[nombre][_be_modo()]
+
+
+def _be_pct(x, d=2, signo=False):
+    if x is None or pd.isna(x):
+        return "—"
+    return f"{x * 100:{'+' if signo else ''}.{d}f}%"
+
+
+def _be_kpi(label, valor, sub="", hero=False):
+    cls = "kpi hero" if hero else "kpi"
+    accent = f' style="--kpi-accent:{_be_color("be")}"' if hero else ""
+    sub_html = f'<div class="sub">{sub}</div>' if sub else ""
+    st.markdown(f'<div class="{cls}"{accent}><div class="lbl">{label}</div>'
+                f'<div class="val">{valor}</div>{sub_html}</div>', unsafe_allow_html=True)
+
+
+def _be_fig(titulo, y_dec=1, leyenda=True, alto=420):
+    grilla = "rgba(128,128,128,.18)"
+    fig = go.Figure()
+    fig.update_layout(title=dict(text=f"<b>{titulo}</b>", x=0, xanchor="left", font=dict(size=16)),
+                      height=alto, hovermode="x unified", showlegend=leyenda,
+                      margin=dict(l=10, r=70, t=70, b=10),
+                      legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+    fig.update_xaxes(title=None, showgrid=False, showline=True, linecolor=grilla, tickformat="%d/%m/%y")
+    fig.update_yaxes(title=None, ticksuffix="%", tickformat=f".{y_dec}f", gridcolor=grilla,
+                     gridwidth=1, zeroline=False)
+    return fig
+
+
+def _be_linea(fig, x, y, nombre, clave_color, etiqueta_final=False, eje_derecho=False):
+    d = pd.DataFrame({"x": list(x), "y": list(y)}).dropna()
+    if d.empty:
+        return
+    c = _be_color(clave_color)
+    fig.add_trace(go.Scatter(x=d["x"], y=d["y"], mode="lines", name=nombre, line=dict(color=c, width=2),
+                             yaxis="y2" if eje_derecho else "y",
+                             hovertemplate=f"{nombre}: %{{y:.2f}}%<extra></extra>"))
+    if etiqueta_final:
+        fig.add_trace(go.Scatter(x=[d["x"].iloc[-1]], y=[d["y"].iloc[-1]], mode="markers+text",
+                                 text=[f"{d['y'].iloc[-1]:.2f}%"], textposition="middle right",
+                                 cliponaxis=False, showlegend=False, hoverinfo="skip",
+                                 marker=dict(size=9, color=c,
+                                             line=dict(width=2, color=BE_SUPERFICIE[_be_modo()]))))
+
+
+def _be_px(ticker):
+    """Precio de hoy (1816 en vivo / editado / último cierre), base 100."""
+    v = precios_hoy.get(ticker) if ticker in precios_hoy.index else np.nan
+    return be.normalizar_precio(v)
+
+
+def _be_rango(clave):
+    fmin, fmax = hist_full.index.min(), hist_full.index.max()
+    r = st.date_input("Período a graficar", value=(fmin, fmax), min_value=fmin, max_value=fmax,
+                      key=f"be_rango_{clave}", format="DD/MM/YYYY")
+    return r if isinstance(r, (tuple, list)) and len(r) == 2 else (fmin, fmax)
+
+
+def _be_precio(ticker, clave):
+    d = _be_px(ticker)
+    d = 100.0 if pd.isna(d) else float(d)
+    return st.number_input(f"Precio {ticker}", value=d, step=0.10, format="%.2f",
+                           key=f"be_{clave}_{ticker}_{d:.4f}")
+
+
+def vista_be_cer():
+    pares = [p for p in be.pares_cer(be_lec, be_cer) if p["vencimiento"] > fecha_px]  # solo vivos
+    if not pares:
+        st.error("No se encontraron pares de Lecap y LECER con el mismo vencimiento.")
+        return
+    fecha_sim = fecha_px
+    st.caption(f"Lecap (tasa fija) vs LECER (CER) · Al {fecha_sim:%d/%m/%Y} · T+{plazo} · "
+               f"Precios: {fuente} · Último CER cargado: {be_indice['Fecha'].max():%d/%m/%Y}")
+
+    # ---- Resumen de mercado ----
+    filas, excluidos = [], []
+    for p in pares:
+        t_lec, t_cer = p["ticker_lec"], p["ticker_cer"]
+        venc = p["vencimiento"].strftime("%d/%m/%Y")
+        px_l, px_c = _be_px(t_lec), _be_px(t_cer)
+        if pd.isna(px_l) or pd.isna(px_c):
+            faltan = [t for t, px in ((t_lec, px_l), (t_cer, px_c)) if pd.isna(px)]
+            excluidos.append({"Tasa Fija": t_lec, "CER": t_cer, "Vencimiento": venc,
+                              "Motivo": "Sin precio para " + ", ".join(faltan)})
+            continue
+        r = be.calcular_be_cer(t_lec, t_cer, px_l, px_c, fecha_sim, be_lec, be_cer, be_indice, feriados,
+                               plazo_t=plazo, modo_historico=False)
+        if not r:
+            excluidos.append({"Tasa Fija": t_lec, "CER": t_cer, "Vencimiento": venc,
+                              "Motivo": "No se pudo calcular: ya venció, precio inválido o faltan datos de CER"})
+            continue
+        filas.append({"Vencimiento": venc, "Tasa Fija": t_lec, "CER": t_cer,
+                      "TEM BE (%)": r["tem_be"] * 100, "TEA BE (%)": r["tea_be"] * 100,
+                      "N meses": r["n_meses"]})
+    st.subheader("Resumen de mercado")
+    st.caption("Break-even por vencimiento. Si el CER del vencimiento ya está publicado no hay inflación "
+               "que implicar (se indica 'CER conocido').")
+    if filas:
+        st.dataframe(pd.DataFrame(filas).style.format(
+            {"TEM BE (%)": "{:.2f}%", "TEA BE (%)": "{:.2f}%", "N meses": "{:.2f}"}, na_rep="CER conocido"),
+            hide_index=True)
+    else:
+        st.warning("No se pudo calcular ningún par (¿faltan precios o ya vencieron?).")
+    if excluidos:
+        with st.expander(f"Pares sin calcular ({len(excluidos)})"):
+            st.dataframe(pd.DataFrame(excluidos), hide_index=True)
+    st.markdown("---")
+
+    # ---- Par a analizar ----
+    labels = [p["label"] for p in pares]
+    c1, c2, c3 = st.columns([2, 1, 1])
+    con_px = [i for i, p in enumerate(pares) if pd.notna(_be_px(p["ticker_lec"])) and pd.notna(_be_px(p["ticker_cer"]))]
+    par_label = c1.selectbox("Par (Lecap vs LECER)", labels, index=con_px[0] if con_px else 0, key="be_par_cer")
+    par = next(p for p in pares if p["label"] == par_label)
+    lec_ticker, cer_ticker = par["ticker_lec"], par["ticker_cer"]
+    with c2:
+        p_lec = _be_precio(lec_ticker, "cer")
+    with c3:
+        p_cer = _be_precio(cer_ticker, "cer")
+
+    res = be.calcular_be_cer(lec_ticker, cer_ticker, p_lec, p_cer, fecha_sim, be_lec, be_cer, be_indice,
+                             feriados, plazo_t=plazo, modo_historico=False)
+    st.subheader(f"Detalle: {lec_ticker} vs {cer_ticker}")
+    st.caption(f"Vencimiento {par['vencimiento']:%d/%m/%Y}")
+    if res is None:
+        st.warning("No se pudo calcular el par: revisá precios, que no haya vencido, y que el CER cargado "
+                   "cubra hasta el último dato conocido.")
+    elif res["cer_conocido"]:
+        c = st.columns([2, 1, 1])
+        with c[0]:
+            _be_kpi(f"TIR {cer_ticker} (CER ya conocido)", _be_pct(res["tir_cer_fija"]),
+                    sub=f"El CER de referencia al vencimiento ({res['f_ref_vto']:%d/%m/%Y}) ya está publicado: "
+                        "la LECER opera como tasa fija y se comparan las TIR", hero=True)
+        with c[1]:
+            _be_kpi(f"TEA fija {lec_ticker}", _be_pct(res["tir_lec"]))
+        with c[2]:
+            _be_kpi("TIR CER − TIR fija", f"{(res['tir_cer_fija'] - res['tir_lec']) * 100:+.2f} pp")
+    else:
+        c = st.columns([2, 1, 1, 1])
+        with c[0]:
+            _be_kpi("Inflación mensual implícita (TEM BE)", _be_pct(res["tem_be"]),
+                    sub=f"TEA BE {_be_pct(res['tea_be'])} · tramo desconocido de {res['n_meses']:.2f} meses",
+                    hero=True)
+        with c[1]:
+            _be_kpi(f"TEA fija {lec_ticker}", _be_pct(res["tir_lec"]))
+        with c[2]:
+            _be_kpi(f"Tasa real CER {cer_ticker}", _be_pct(res["tir_real_cer"]))
+        with c[3]:
+            _be_kpi(f"Pesos target {cer_ticker}", f"${res['pesos_req_cer']:.2f}")
+        st.caption(f"Tramo desconocido: desde {res['f_cer_ult']:%d/%m/%Y} hasta {res['f_ref_vto']:%d/%m/%Y}. "
+                   f"Inflación acumulada implícita en ese tramo: {res['infla_desconocida'] * 100:.2f}%.")
+        if res["n_meses"] < 1.0:
+            st.warning("El tramo desconocido es menor a 1 mes: la TEM BE se calcula elevando a 1/N con N chico, "
+                       "por lo que pequeñas diferencias de precio la mueven mucho. Mirá la inflación acumulada "
+                       "implícita del tramo como referencia más estable.")
+
+    # ---- Serie histórica ----
+    st.markdown("---")
+    st.subheader("Evolución histórica")
+    f_desde, f_hasta = _be_rango("cer")
+    serie = hist_full.loc[f_desde:f_hasta].reindex(columns=[lec_ticker, cer_ticker]).dropna()
+    historico = []
+    for f_o, row in serie.iterrows():
+        r = be.calcular_be_cer(lec_ticker, cer_ticker, row[lec_ticker], row[cer_ticker], f_o, be_lec, be_cer,
+                               be_indice, feriados, plazo_t=plazo, modo_historico=True)
+        if r:
+            t_sub = tamar.loc[:f_o]
+            r["tamar"] = float(t_sub.iloc[-1]) * 100 if len(t_sub) else np.nan
+            historico.append(r)
+    dh = pd.DataFrame(historico)
+    if dh.empty or not dh["tem_be"].notna().any():
+        st.warning("No hay datos con inflación break-even para el rango seleccionado "
+                   "(o el CER de todo el período ya era conocido al vencimiento).")
+        return
+    dh["tem_be_pct"], dh["tea_be_pct"] = dh["tem_be"] * 100, dh["tea_be"] * 100
+    dh["tir_real_cer_pct"] = dh["tir_real_cer"] * 100
+    st.caption("Los días en que el CER del vencimiento ya era conocido no se grafican (no hay break-even).")
+    t1, t2, t3 = st.tabs(["Inflación mensual (TEM)", "TEA BE vs tasa real CER", "TEA BE vs TAMAR"])
+    with t1:
+        fig = _be_fig(f"Inflación mensual implícita (TEM BE): {lec_ticker} vs {cer_ticker}", y_dec=2,
+                      leyenda=False)
+        _be_linea(fig, dh["fecha_op"], dh["tem_be_pct"], "TEM BE", "be", etiqueta_final=True)
+        st.plotly_chart(fig, use_container_width=True)
+    with t2:
+        fig = _be_fig(f"Inflación anualizada implícita (TEA BE) vs tasa real CER ({cer_ticker})")
+        _be_linea(fig, dh["fecha_op"], dh["tea_be_pct"], "TEA BE", "be")
+        _be_linea(fig, dh["fecha_op"], dh["tir_real_cer_pct"], f"Tasa real CER ({cer_ticker})", "comp",
+                  eje_derecho=True)
+        fig.update_layout(
+            margin=dict(l=10, r=10, t=70, b=10),
+            yaxis=dict(title=dict(text="TEA BE", font=dict(size=12)), automargin=True,
+                       showline=True, linewidth=2, linecolor=_be_color("be")),
+            yaxis2=dict(title=dict(text="Tasa real CER", font=dict(size=12)), automargin=True,
+                        overlaying="y", side="right", showgrid=False, zeroline=False,
+                        ticksuffix="%", tickformat=".1f", showline=True, linewidth=2,
+                        linecolor=_be_color("comp")))
+        st.plotly_chart(fig, use_container_width=True)
+    with t3:
+        fig = _be_fig("Inflación anualizada implícita (TEA BE) vs TAMAR")
+        _be_linea(fig, dh["fecha_op"], dh["tea_be_pct"], "TEA BE", "be", etiqueta_final=True)
+        _be_linea(fig, dh["fecha_op"], dh["tamar"], "TAMAR", "comp")
+        st.plotly_chart(fig, use_container_width=True)
+
+
+def vista_be_tamar():
+    c1, c2 = st.columns(2)
+    vivas = lambda d: d[d["Vencimiento"].dt.date > fecha_px].sort_values("Vencimiento")["Ticker"].tolist()
+    def primero_con_precio(ts):
+        return next((i for i, t in enumerate(ts) if pd.notna(_be_px(t))), 0)
+    op_lec, op_let = vivas(be_lec), vivas(be_let)
+    lecap = c1.selectbox("Tasa fija (Lecap/Boncap)", op_lec, index=primero_con_precio(op_lec),
+                         key="be_lecap_tamar")
+    letam_t = c2.selectbox("Tasa variable (Letam)", op_let, index=primero_con_precio(op_let),
+                           key="be_letam_tamar")
+    c3, c4, _ = st.columns([1, 1, 2])
+    with c3:
+        p_lec = _be_precio(lecap, "tamar")
+    with c4:
+        p_let = _be_precio(letam_t, "tamar")
+    fecha_sim = fecha_px
+    st.caption(f"Lecap (tasa fija) vs Letam (tasa variable) · Al {fecha_sim:%d/%m/%Y} · T+{plazo} · "
+               f"Precios: {fuente}")
+
+    res = be.calcular_tamar_be(lecap, letam_t, p_lec, p_let, fecha_sim, be_lec, be_let, be_tamar, feriados,
+                               plazo_t=plazo)
+    if res is None:
+        st.error("No se pudo calcular la simulación: revisá que las especies no hayan vencido a la fecha "
+                 "y que haya datos de TAMAR para la ventana de fixing.")
+        return
+    if res["es_fija"]:
+        c = st.columns([2, 1, 1, 1])
+        with c[0]:
+            _be_kpi(f"TIR {letam_t} (ya conocida)", _be_pct(res["tir_let"]),
+                    sub="El fixing finalizó: la Letam ya devengó toda la TAMAR y opera como tasa fija, "
+                        "por lo que no corresponde calcular un break-even futuro", hero=True)
+        with c[1]:
+            _be_kpi(f"TIR {lecap}", _be_pct(res["tir_lec"]))
+        with c[2]:
+            _be_kpi(f"TNA {lecap}", _be_pct(res["tna_lec"]))
+        with c[3]:
+            _be_kpi(f"VPV requerido {letam_t}", f"${res['vpv_objetivo']:.2f}")
+    else:
+        c = st.columns([2, 1, 1, 1, 1])
+        with c[0]:
+            _be_kpi("TAMAR Break-Even", _be_pct(res["tamar_be"]),
+                    sub="TNA constante sobre los días a proyectar que iguala la TIR de la Lecap", hero=True)
+        with c[1]:
+            _be_kpi("TAMAR mercado hoy", _be_pct(res["tamar_mercado"]))
+        with c[2]:
+            _be_kpi("Spread BE vs mercado", f"{res['spread_pkt']:+.2f} pkt")
+        with c[3]:
+            _be_kpi(f"TNA {lecap}", _be_pct(res["tna_lec"]))
+        with c[4]:
+            _be_kpi(f"VPV requerido {letam_t}", f"${res['vpv_objetivo']:.2f}")
+        st.caption(f"Ventana de fixing: {res['f_inicio_fixing']:%d/%m/%Y} a {res['f_fin_fixing']:%d/%m/%Y} "
+                   f"({res['n_total']} hábiles; {res['n_dev']} conocidos, {res['n_proy']} a proyectar). "
+                   "Supone reinversión a la TIR de la Lecap si ésta vence antes que la Letam.")
+
+    st.markdown("---")
+    st.subheader("Evolución histórica")
+    f_desde, f_hasta = _be_rango("tamar")
+    serie = hist_full.loc[f_desde:f_hasta].reindex(columns=[lecap, letam_t]).dropna()
+    historico = []
+    for f_o, row in serie.iterrows():
+        r = be.calcular_tamar_be(lecap, letam_t, row[lecap], row[letam_t], f_o, be_lec, be_let, be_tamar,
+                                 feriados, plazo_t=plazo)
+        if r is not None:
+            historico.append(r)
+    dh = pd.DataFrame(historico)
+    if dh.empty:
+        st.warning("No hay datos válidos en el rango de fechas seleccionado.")
+        return
+    dh = dh[~dh["es_fija"]].copy()
+    if dh.empty:
+        st.warning("Todos los datos en este rango corresponden al período donde la Letam ya operaba "
+                   "como tasa fija (cierre de fixing).")
+        return
+    st.caption("Los días en que el fixing ya había cerrado no se grafican (no hay break-even).")
+    fig = _be_fig(f"TAMAR Break-Even vs TAMAR de mercado: {lecap} vs {letam_t}")
+    _be_linea(fig, dh["fecha"], dh["tamar_be"] * 100, "TAMAR Break-Even", "be", etiqueta_final=True)
+    _be_linea(fig, dh["fecha"], dh["tamar_mercado"] * 100, "TAMAR de mercado", "comp")
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def vista_be():
+    st.markdown(BE_CSS, unsafe_allow_html=True)
+    t1, t2 = st.tabs(["Inflación BE (CER)", "TAMAR BE"])
+    with t1:
+        vista_be_cer()
+    with t2:
+        vista_be_tamar()
 
 
 if seccion == "Monitor":
     vista_monitor()
+
+elif seccion == "Break-even":
+    vista_be()
 
 elif seccion == "Curvas":
     vista_curvas()
