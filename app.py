@@ -77,7 +77,7 @@ venc_hd = hd.set_index("ticker").vencimiento
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.title("Renta fija")
-    seccion = st.radio("Sección", ["Monitor", "Forwards", "Curvas", "Break-even", "Opción duales", "Canje MEP/Cable"],
+    seccion = st.radio("Sección", ["Monitor", "Forwards", "Curvas", "Break-even", "Swap", "Opción duales", "Canje MEP/Cable"],
                        key="seccion")
     st.markdown("---")
     st.header("Parámetros")
@@ -123,7 +123,7 @@ else:
 
 st.title({"Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
           "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
-          "Monitor": "Monitor de pesos", "Break-even": "Break-evens"}[seccion])
+          "Monitor": "Monitor de pesos", "Break-even": "Break-evens", "Swap": "Swap entre bonos"}[seccion])
 
 # Precios en vivo editables a mano (se resetean al traer precios nuevos de 1816)
 if live is not None:
@@ -1525,8 +1525,232 @@ def vista_calcu_fw():
                "solas por vencimiento.")
 
 
+# ---------------------------------------------------------------- swap entre dos bonos
+FAM_SWAP = {"Tasa fija": "Lecap", "CER": "CER", "TAMAR": "Letam"}
+
+
+def _swap_universo():
+    """Bonos en pesos vivos para el swap: ticker → familia."""
+    u = {}
+    for df, fam in ((lecaps, "Tasa fija"), (lecer, "CER"), (letam[letam.emision <= fecha_px], "TAMAR")):
+        for t, v in zip(df.ticker, df.vencimiento):
+            if v > fecha_px:
+                u[t] = (fam, v)
+    return dict(sorted(u.items(), key=lambda kv: (list(FAM_SWAP).index(kv[1][0]), kv[1][1])))
+
+
+def _swap_valuar(ticker, fam, precio, f_op, tamar_proy=None):
+    """(pago final, días, TIR) de un bono a una fecha. CER: pago con el CER de referencia → TIR real.
+    TAMAR: pago con la TAMAR publicada + la proyectada constante para lo que falta."""
+    liq = fw.sumar_habiles(f_op, plazo, feriados) if plazo else f_op
+    if fam == "Tasa fija":
+        fila = lecaps[lecaps.ticker == ticker].iloc[0]
+        vf = float(fila.vf)
+    elif fam == "CER":
+        fila = lecer[lecer.ticker == ticker].iloc[0]
+        vf = float(fila.vf_base) * fw.cer_referencia(liq, cer, feriados)[1]
+    else:
+        fila = letam[letam.ticker == ticker].iloc[0]
+        tp = tamar_proy if tamar_proy is not None else float(tamar.loc[:f_op].iloc[-1])
+        vf = float(fw.letam_a_fecha(letam[letam.ticker == ticker], f_op, tamar, tp, feriados).vf.iloc[0])
+    dias = (fila.vencimiento - liq).days
+    if dias <= 0 or not precio or pd.isna(precio):
+        return vf, dias, np.nan
+    return vf, dias, (vf / precio) ** (365 / dias) - 1
+
+
+def vista_swap():
+    uni = _swap_universo()
+    etiqueta = {t: f"{t} · {FAM_SWAP[f]} · vto {v:%d/%m/%y}" for t, (f, v) in uni.items()}
+    tickers = list(uni)
+    con_px = [t for t in tickers if pd.notna(precios_hoy.get(t, np.nan))]
+    c1, c2 = st.columns(2)
+    a = c1.selectbox("🔴 Vendo", tickers, index=tickers.index(con_px[0]) if con_px else 0,
+                     format_func=etiqueta.get, key="sw_a")
+    b = c2.selectbox("🟢 Compro", tickers, index=tickers.index(con_px[1]) if len(con_px) > 1 else 0,
+                     format_func=etiqueta.get, key="sw_b")
+    if a == b:
+        st.info("Elegí dos bonos distintos.")
+        return
+    fa, fb = uni[a][0], uni[b][0]
+
+    def precio_def(t):
+        v = precios_hoy.get(t, np.nan)
+        return 100.0 if pd.isna(v) else float(v)
+    pa0, pb0 = precio_def(a), precio_def(b)
+    c1, c2, c3, c4 = st.columns(4)
+    pa = c1.number_input(f"Precio {a}", value=pa0, step=0.01, format="%.4f", key=f"sw_pa_{a}_{pa0:.4f}")
+    pb = c2.number_input(f"Precio {b}", value=pb0, step=0.01, format="%.4f", key=f"sw_pb_{b}_{pb0:.4f}")
+    modo = c3.radio("Monto en", ["Pesos", f"VN de {a}"], horizontal=True, key="sw_modo")
+    monto = c4.number_input("Monto", value=100_000_000.0, step=1_000_000.0, format="%.0f", key="sw_monto")
+    tamar_proy = None
+    if "TAMAR" in (fa, fb):
+        tamar_proy = st.number_input("TAMAR para proyectar las Letam (TNA %)", value=round(float(tamar.iloc[-1]) * 100, 2),
+                                     step=0.25, format="%.2f", key="sw_tamar") / 100
+    st.caption(f"Precios: {fuente} ({fecha_px:%d/%m/%Y}) · T+{plazo} · Precio cada 100 VN.")
+
+    vfa, da, ya = _swap_valuar(a, fa, pa, fecha_px, tamar_proy)
+    vfb, db, yb = _swap_valuar(b, fb, pb, fecha_px, tamar_proy)
+    mda, mdb = (da / 365) / (1 + ya), (db / 365) / (1 + yb)
+
+    # ---- Los dos bonos ----
+    def tasa_txt(fam, y):
+        return f"{y * 100:.2f}%" + (" real" if fam == "CER" else "")
+    st.dataframe(pd.DataFrame({
+        "": ["🔴 Vendo", "🟢 Compro"], "Bono": [a, b], "Familia": [FAM_SWAP[fa], FAM_SWAP[fb]],
+        "Vencimiento": [uni[a][1].strftime("%d/%m/%Y"), uni[b][1].strftime("%d/%m/%Y")],
+        "Días": [da, db], "Precio": [pa, pb], "TIR": [tasa_txt(fa, ya), tasa_txt(fb, yb)],
+        "Duration mod.": [mda, mdb]}).style.format({"Precio": "{:.4f}", "Duration mod.": "{:.3f}"}),
+        hide_index=True)
+
+    # ---- Nominales ----
+    st.subheader("Cuánto comprar")
+    efec_a = monto if modo == "Pesos" else monto * pa / 100
+    vn_a = efec_a / pa * 100
+    vn_b_monto = efec_a / pb * 100
+    efec_b_dur = efec_a * mda / mdb if mdb > 0 else np.nan
+    vn_b_dur = efec_b_dur / pb * 100
+    caja = efec_a - efec_b_dur
+    st.dataframe(pd.DataFrame({
+        "Criterio": ["Mismo monto", "Duration neutral"],
+        f"Vendo VN {a}": [vn_a, vn_a], f"Compro VN {b}": [vn_b_monto, vn_b_dur],
+        "Efectivo vendo $": [efec_a, efec_a], "Efectivo compro $": [efec_a, efec_b_dur],
+        "Te sobra (+) / falta (−) $": [0.0, caja]}).style.format(
+        {c: "{:,.0f}" for c in [f"Vendo VN {a}", f"Compro VN {b}", "Efectivo vendo $", "Efectivo compro $",
+                                "Te sobra (+) / falta (−) $"]}), hide_index=True)
+    st.caption("Duration neutral: efectivo de B = efectivo de A × duration A / duration B, así un movimiento "
+               "paralelo de tasas mueve igual las dos patas y solo jugás el spread.")
+    if fa != fb:
+        st.warning("Son de familias distintas: cada duration es contra su propia tasa (la Lecap contra la "
+                   "tasa fija, el CER contra la tasa real, la Letam contra el spread sobre TAMAR). La "
+                   "neutralidad no te cubre de que se muevan distinto.")
+
+    # ---- Forward o break-even ----
+    st.subheader("Forward" if fa == fb else "Break-even")
+    if fa == fb:
+        (tc, vc, pc, dc), (tl, vl, pl, dl) = sorted([(a, vfa, pa, da), (b, vfb, pb, db)], key=lambda x: x[3])
+        dd = dl - dc
+        if dd <= 0:
+            st.info("Vencen el mismo día: no hay tramo forward.")
+        else:
+            f = (vl / pl) / (vc / pc)
+            tea = f ** (365 / dd) - 1
+            tem = (1 + tea) ** (1 / 12) - 1
+            cols = st.columns(4)
+            real = " real" if fa == "CER" else ""
+            cols[0].metric(f"Forward {tc} → {tl}{real} (TEA)", f"{tea * 100:.2f}%")
+            cols[1].metric("TEM", f"{tem * 100:.2f}%")
+            if fa == "TAMAR":
+                cols[2].metric("Spread forward (12×TEM − TAMAR)", f"{(12 * tem - tamar_proy) * 100:.2f}%")
+            else:
+                cols[2].metric("TNA lineal", f"{(f - 1) * 365 / dd * 100:.2f}%")
+            cols[3].metric("Días del tramo", f"{dd}")
+            st.caption(f"Es la tasa{real} que tiene que rendir la plata del {tc} al vencer, durante los {dd} "
+                       f"días hasta el {tl}, para que quedarte en el corto y reinvertir dé lo mismo que el largo.")
+    else:
+        fams = {fa: (a, pa), fb: (b, pb)}
+        if set(fams) == {"Tasa fija", "CER"}:
+            (l, pl), (c, pc) = fams["Tasa fija"], fams["CER"]
+            r = be.calcular_be_cer(l, c, pl, pc, fecha_px, be_lec, be_cer, be_indice, feriados,
+                                   plazo_t=plazo, modo_historico=False)
+            if r is None:
+                st.warning("No se pudo calcular el break-even (revisá precios y CER cargado).")
+            elif r["cer_conocido"]:
+                st.info(f"El CER del pago de {c} ya está publicado: es tasa fija. TIR {c} "
+                        f"{r['tir_cer_fija'] * 100:.2f}% vs {l} {r['tir_lec'] * 100:.2f}%.")
+            else:
+                cols = st.columns(3)
+                cols[0].metric("Inflación BE (TEM)", f"{r['tem_be'] * 100:.2f}%")
+                cols[1].metric("Inflación BE (TEA)", f"{r['tea_be'] * 100:.2f}%")
+                cols[2].metric("Tramo desconocido", f"{r['n_meses']:.2f} meses")
+                st.caption(f"Inflación mensual promedio (del {r['f_cer_ult']:%d/%m/%Y} al "
+                           f"{r['f_ref_vto']:%d/%m/%Y}) con la que {c} rinde igual que {l}. Si la inflación "
+                           "es mayor gana el CER; si es menor, la Lecap.")
+        elif set(fams) == {"Tasa fija", "TAMAR"}:
+            (l, pl), (t, pt) = fams["Tasa fija"], fams["TAMAR"]
+            r = be.calcular_tamar_be(l, t, pl, pt, fecha_px, be_lec, be_let, be_tamar, feriados, plazo_t=plazo)
+            if r is None:
+                st.warning("No se pudo calcular el break-even (revisá precios y TAMAR cargada).")
+            elif r["es_fija"]:
+                st.info(f"La ventana de TAMAR de {t} ya cerró: es tasa fija. TIR {t} {r['tir_let'] * 100:.2f}% "
+                        f"vs {l} {r['tir_lec'] * 100:.2f}%.")
+            else:
+                cols = st.columns(3)
+                cols[0].metric("TAMAR BE", f"{r['tamar_be'] * 100:.2f}%")
+                cols[1].metric("TAMAR hoy", f"{r['tamar_mercado'] * 100:.2f}%")
+                cols[2].metric("BE − TAMAR hoy", f"{r['spread_pkt']:+.2f} pp")
+                st.caption(f"TAMAR promedio (para los {r['n_proy']} hábiles que faltan de la ventana) con la "
+                           f"que {t} rinde igual que {l}. Si la TAMAR queda arriba gana la Letam; abajo, la Lecap.")
+        else:
+            st.info("CER contra TAMAR no tiene un break-even directo: cada uno se compara contra la tasa "
+                    "fija (sección Break-even). Abajo tenés el ratio de precios histórico.")
+        if uni[a][1] != uni[b][1] and {fa, fb} != {"CER", "TAMAR"}:
+            st.caption("⚠️ Vencen en fechas distintas: el break-even supone que la plata del que vence antes "
+                       "se reinvierte a la misma TIR de la Lecap.")
+
+    # ---- Histórico ----
+    st.subheader("Histórico")
+    misma = fa == fb
+    c1, c2 = st.columns([1, 3])
+    ventana = c1.radio("Ventana", ["30 días", "60 días", "90 días", "Todo"], index=3, horizontal=False,
+                       key="sw_ventana")
+    serie = hist_full.reindex(columns=[a, b]).dropna()
+    if ventana != "Todo":
+        serie = serie[serie.index >= fecha_px - timedelta(days=int(ventana.split()[0]))]
+    if len(serie) < 3:
+        st.info("Todavía no hay suficiente historia de precios de los dos bonos juntos.")
+        return
+    if misma:
+        vals = []
+        for f_o, fila in serie.iterrows():
+            _, _, y1 = _swap_valuar(a, fa, fila[a], f_o)
+            _, _, y2 = _swap_valuar(b, fb, fila[b], f_o)
+            vals.append((y2 - y1) * 1e4)
+        s = pd.Series(vals, index=serie.index).dropna()
+        hoy = (yb - ya) * 1e4
+        nombre, unidad, fmt = f"Spread TIR {b} − {a}", " pb", "{:.0f}"
+    else:
+        s = (serie[b] / serie[a]).dropna()
+        hoy = pb / pa
+        nombre, unidad, fmt = f"Ratio de precios {b} / {a}", "", "{:.4f}"
+    media, desvio = float(s.mean()), float(s.std())
+    z = (hoy - media) / desvio if desvio > 0 else np.nan
+    pctl = float((s <= hoy).mean() * 100)
+    with c2:
+        cols = st.columns(4)
+    cols[0].metric("Hoy", fmt.format(hoy) + unidad)
+    cols[1].metric("Promedio", fmt.format(media) + unidad)
+    cols[2].metric("Z-score", f"{z:+.2f}")
+    cols[3].metric("Percentil", f"{pctl:.0f}")
+    fig = go.Figure()
+    x = list(s.index)
+    for k, estilo in ((2, "dot"), (1, "dash")):
+        for sg in (1, -1):
+            fig.add_trace(go.Scatter(x=x, y=[media + sg * k * desvio] * len(x), mode="lines",
+                                     line=dict(color="rgba(128,128,128,.6)", dash=estilo, width=1),
+                                     name=f"±{k}σ", showlegend=sg == 1, hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=x, y=[media] * len(x), mode="lines", name="Promedio",
+                             line=dict(color="gray", width=1)))
+    fig.add_trace(go.Scatter(x=x, y=list(s.values), mode="lines", name=nombre,
+                             line=dict(color="#2a78d6", width=2)))
+    fig.update_layout(height=380, margin=dict(l=10, r=10, t=40, b=10), hovermode="x unified",
+                      title=dict(text=f"<b>{nombre}</b>", x=0, font=dict(size=15)),
+                      legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+    fig.update_xaxes(tickformat="%d/%m/%y")
+    st.plotly_chart(fig, use_container_width=True)
+    if misma:
+        st.caption("Spread positivo = el que comprás rinde más. Z-score alto = el spread está ancho contra su "
+                   "historia (el que comprás está barato relativo); bajo = angosto.")
+    else:
+        st.caption("Entre familias distintas no se comparan TIR: se mira el ratio de precios. Z-score alto = "
+                   "el que comprás está caro relativo a su historia; bajo = barato.")
+
+
 if seccion == "Monitor":
     vista_monitor()
+
+elif seccion == "Swap":
+    vista_swap()
 
 elif seccion == "Break-even":
     vista_be()
