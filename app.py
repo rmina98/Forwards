@@ -1439,6 +1439,92 @@ def vista_be():
         vista_be_tamar()
 
 
+# ---------------------------------------------------------------- calculadora manual de forwards
+def vista_calcu_fw():
+    st.caption("Cargá vencimiento y tasa (o spread sobre TAMAR) de los bonos que quieras, aunque no estén "
+               "en la app (corporativos, provinciales, etc.), y te da la tasa forward entre cada par de "
+               "vencimientos consecutivos.")
+    liq_def = fw.sumar_habiles(fecha_px, plazo, feriados) if plazo else fecha_px
+    c1, c2, c3 = st.columns(3)
+    tipo = c1.radio("Cargo", ["Tasa", "Spread sobre TAMAR"], horizontal=True, key="cfw_tipo")
+    convs = ["TIR (TEA)", "TNA cap. mensual (12 × TEM)", "TNA lineal"]
+    conv = c2.radio("Las tasas están en", convs, index=1 if tipo == "Spread sobre TAMAR" else 0,
+                    key=f"cfw_conv_{tipo}",
+                    help="TIR (TEA): (1 + TIR)^(días/365) · TNA cap. mensual: (1 + TNA/12)^(días×12/365), "
+                         "como el spread de las Letam en la app · TNA lineal: 1 + TNA × días/365, como "
+                         "la TNA de las Lecaps.")
+    liq = c3.date_input("Liquidación", value=liq_def, key="cfw_liq", format="DD/MM/YYYY")
+    es_tamar = tipo == "Spread sobre TAMAR"
+    tamar_base = 0.0
+    if es_tamar:
+        tamar_base = st.number_input("TAMAR de referencia (%)", value=round(float(tamar.iloc[-1]) * 100, 2),
+                                     step=0.25, format="%.2f", key="cfw_tamar",
+                                     help="Tasa de cada bono = TAMAR + spread (en la convención elegida). "
+                                          "El spread forward casi no depende de este nivel.") / 100
+    col_tasa = "Spread (%)" if es_tamar else "Tasa (%)"
+    clave_base = f"cfw_base_{tipo}"
+    if clave_base not in st.session_state:
+        st.session_state[clave_base] = pd.DataFrame({
+            "Bono": ["Corto", "Largo"],
+            "Vencimiento": [liq_def + timedelta(days=90), liq_def + timedelta(days=180)],
+            "Tasa": [3.0, 5.0] if es_tamar else [30.0, 32.0]})
+    base = st.session_state[clave_base].rename(columns={"Tasa": col_tasa})
+    ed = st.data_editor(base, num_rows="dynamic", hide_index=True, key=f"cfw_ed_{tipo}",
+                        column_config={
+                            "Bono": st.column_config.TextColumn(help="Nombre libre"),
+                            "Vencimiento": st.column_config.DateColumn(format="DD/MM/YYYY"),
+                            col_tasa: st.column_config.NumberColumn(format="%.2f", step=0.01)})
+    st.session_state[clave_base] = ed.rename(columns={col_tasa: "Tasa"})
+
+    df = ed.rename(columns={col_tasa: "tasa"}).dropna(subset=["Vencimiento", "tasa"]).copy()
+    df["Vencimiento"] = [pd.Timestamp(v).date() for v in df["Vencimiento"]]
+    df["dias"] = [(v - liq).days for v in df["Vencimiento"]]
+    df = df[df.dias > 0].sort_values("dias").reset_index(drop=True)
+    if len(df) < 2:
+        st.info("Cargá al menos dos bonos con vencimiento posterior a la liquidación.")
+        return
+    df["r"] = df.tasa / 100 + tamar_base
+    if conv == convs[0]:
+        df["factor"] = (1 + df.r) ** (df.dias / 365)
+    elif conv == convs[1]:
+        df["factor"] = (1 + df.r / 12) ** (df.dias * 12 / 365)
+    else:
+        df["factor"] = 1 + df.r * df.dias / 365
+
+    filas = []
+    for a, b in zip(df.index[:-1], df.index[1:]):
+        ra, rb = df.loc[a], df.loc[b]
+        dd = int(rb.dias - ra.dias)
+        if dd <= 0:
+            continue
+        f = rb.factor / ra.factor
+        tea = f ** (365 / dd) - 1
+        tem = (1 + tea) ** (1 / 12) - 1
+        tna_lineal = (f - 1) * 365 / dd
+        en_conv = {convs[0]: tea, convs[1]: 12 * tem, convs[2]: tna_lineal}[conv]
+        fila = {"Tramo": f"{ra.Bono} → {rb.Bono}", "Desde": ra.Vencimiento, "Hasta": rb.Vencimiento,
+                "Días": dd, "FW TEA": tea * 100, "FW TNA (12×TEM)": 12 * tem * 100,
+                "FW TNA lineal": tna_lineal * 100, "FW TEM": tem * 100}
+        if es_tamar:
+            fila["Spread FW"] = (en_conv - tamar_base) * 100
+        filas.append(fila)
+    if not filas:
+        st.info("Los bonos tienen que tener vencimientos distintos.")
+        return
+    res = pd.DataFrame(filas)
+    fmt = {c: "{:.2f}%" for c in res.columns if c.startswith(("FW", "Spread"))}
+    st.dataframe(res.style.format({**fmt, "Desde": "{:%d/%m/%Y}", "Hasta": "{:%d/%m/%Y}"}), hide_index=True)
+    if es_tamar:
+        st.caption(f"Spread FW = tasa forward (en {conv}) − TAMAR "
+                   f"({tamar_base * 100:.2f}%): el margen sobre TAMAR que te tiene que pagar el tramo entre "
+                   "los dos vencimientos para quedar indiferente.")
+    st.caption("Forward = factor del largo / factor del corto, pasado a cada convención (FW TEA = "
+               "factor^(365/días) − 1 · FW TEM = (1 + FW TEA)^(1/12) − 1 · FW TNA lineal = (factor − 1) × "
+               "365 / días). Ojo: la convención en la que cargás las tasas cambia el resultado, sobre todo "
+               "con TNA lineal entre plazos distintos. Podés agregar filas abajo de la tabla; se ordenan "
+               "solas por vencimiento.")
+
+
 if seccion == "Monitor":
     vista_monitor()
 
@@ -1455,9 +1541,9 @@ elif seccion == "Canje MEP/Cable":
     vista_canje()
 
 else:  # Forwards
-    tab_lec, tab_cer, tab_ltm, tab_mep, tab_ccl = st.tabs(
+    tab_lec, tab_cer, tab_ltm, tab_mep, tab_ccl, tab_man = st.tabs(
         ["Lecaps (tasa fija)", "CER (tasa real)", "Letam (TAMAR)", "Hard dollar · MEP",
-         "Hard dollar · Cable"])
+         "Hard dollar · Cable", "🧮 Calculadora manual"])
 
     with tab_lec:
         t1, t2 = st.tabs(["Tabla de forwards", "Forward histórica"])
@@ -1509,3 +1595,6 @@ else:  # Forwards
             vista_tabla_hd("ccl", "C")
         with t2:
             vista_historica_hd("ccl", "C")
+
+    with tab_man:
+        vista_calcu_fw()
