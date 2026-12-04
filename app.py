@@ -1559,6 +1559,11 @@ def _swap_valuar(ticker, fam, precio, f_op, tamar_proy=None):
     return vf, dias, (vf / precio) ** (365 / dias) - 1
 
 
+def _spread_tamar(tir, tamar_ref):
+    """Spread sobre TAMAR de una Letam: 12 × TEM − TAMAR (TEM sacada de la TIR)."""
+    return 12 * ((1 + tir) ** (1 / 12) - 1) - tamar_ref
+
+
 def vista_swap():
     uni = _swap_universo()
     etiqueta = {t: f"{t} · {FAM_SWAP[f]} · vto {v:%d/%m/%y}" for t, (f, v) in uni.items()}
@@ -1596,12 +1601,20 @@ def vista_swap():
     # ---- Los dos bonos ----
     def tasa_txt(fam, y):
         return f"{y * 100:.2f}%" + (" real" if fam == "CER" else "")
+    dos_tamar = fa == fb == "TAMAR"
+    if dos_tamar:  # entre dos Letam solo interesa el spread sobre TAMAR (12 × TEM − TAMAR)
+        col_tasa, tasas = "Spread s/TAMAR", [f"{_spread_tamar(y, tamar_proy) * 100:.2f}%" for y in (ya, yb)]
+    else:
+        col_tasa, tasas = "TIR", [tasa_txt(fa, ya), tasa_txt(fb, yb)]
     st.dataframe(pd.DataFrame({
         "": ["🔴 Vendo", "🟢 Compro"], "Bono": [a, b], "Familia": [FAM_SWAP[fa], FAM_SWAP[fb]],
         "Vencimiento": [uni[a][1].strftime("%d/%m/%Y"), uni[b][1].strftime("%d/%m/%Y")],
-        "Días": [da, db], "Precio": [pa, pb], "TIR": [tasa_txt(fa, ya), tasa_txt(fb, yb)],
+        "Días": [da, db], "Precio": [pa, pb], col_tasa: tasas,
         "Duration mod.": [mda, mdb]}).style.format({"Precio": "{:.4f}", "Duration mod.": "{:.3f}"}),
         hide_index=True)
+    if dos_tamar:
+        st.caption("Spread = 12 × TEM − TAMAR (como en el Monitor). Con la TAMAR constante casi no depende "
+                   "del nivel de TAMAR que pongas arriba.")
 
     # ---- Nominales ----
     st.subheader("Cuánto comprar")
@@ -1701,14 +1714,17 @@ def vista_swap():
         st.info("Todavía no hay suficiente historia de precios de los dos bonos juntos.")
         return
     if misma:
+        # entre dos Letam se compara el spread sobre TAMAR; si no, la TIR
+        medida = (lambda y: _spread_tamar(y, 0.0)) if fa == "TAMAR" else (lambda y: y)
         vals = []
         for f_o, fila in serie.iterrows():
             _, _, y1 = _swap_valuar(a, fa, fila[a], f_o)
             _, _, y2 = _swap_valuar(b, fb, fila[b], f_o)
-            vals.append((y2 - y1) * 1e4)
+            vals.append((medida(y2) - medida(y1)) * 1e4)
         s = pd.Series(vals, index=serie.index).dropna()
-        hoy = (yb - ya) * 1e4
-        nombre, unidad, fmt = f"Spread TIR {b} − {a}", " pb", "{:.0f}"
+        hoy = (medida(yb) - medida(ya)) * 1e4
+        que = "Spread s/TAMAR" if fa == "TAMAR" else "Spread TIR"
+        nombre, unidad, fmt = f"{que} {b} − {a}", " pb", "{:.0f}"
     else:
         s = (serie[b] / serie[a]).dropna()
         hoy = pb / pa
