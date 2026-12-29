@@ -477,10 +477,11 @@ def bajar_itcrm(estado: dict):
             crudo = pd.read_excel(xl, sheet_name=hoja, header=None)
             # fila de encabezado: la primera que dice "ITCRM" en alguna celda
             for i in range(min(30, len(crudo))):
-                fila = crudo.iloc[i].astype(str).str.upper()
-                cols = [j for j, v in enumerate(fila) if v.strip() == "ITCRM" or v.startswith("ITCRM ")]
+                fila = [str(v).strip().upper() for v in crudo.iloc[i].tolist()]
+                cols = [j for j, v in enumerate(fila) if v == "ITCRM" or v.startswith("ITCRM ")]
                 if cols:
-                    d = crudo.iloc[i + 1:, [0, cols[0]]]
+                    estado.setdefault("encabezado", fila[:8])
+                    d = crudo.iloc[i + 1:, [0, cols[0]]].copy()
                     d.columns = ["fecha", "itcrm"]
                     d["fecha"] = pd.to_datetime(d["fecha"], errors="coerce", dayfirst=True)
                     d["itcrm"] = pd.to_numeric(d["itcrm"], errors="coerce")

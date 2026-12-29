@@ -45,9 +45,10 @@ jobs:
           git config user.name "datos-macro-bot"
           git config user.email "actions@users.noreply.github.com"
           git add bcra.csv macro_estado.json
-          git add indec.csv indec_rubros.csv calendario_indec.csv indec_calendario_*.pdf 2>/dev/null || true
-          git add -A rem_historico.xlsx relevamiento-expectativas-mercado-tablas-*.xlsx 2>/dev/null || true
-          git add itcrm.csv itcrm-serie.xlsx 2>/dev/null || true
+          for f in indec.csv indec_rubros.csv calendario_indec.csv rem_historico.xlsx; do [ -f "$f" ] && git add "$f"; done
+          git add indec_calendario_*.pdf 2>/dev/null || true
+          git add -A -- 'relevamiento-expectativas-mercado-tablas-*.xlsx' 2>/dev/null || true
+          for f in itcrm.csv itcrm-serie.xlsx; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && echo "Sin cambios" && exit 0
           git commit -m "Datos BCRA $(TZ=America/Argentina/Buenos_Aires date +%Y-%m-%d)"
           git pull --rebase
