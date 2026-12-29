@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-29T16:52:20",
+ "corrida": "2026-12-29T16:55:50",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-24 = 24.5000 (536 datos)",
@@ -47,7 +47,7 @@
  },
  "token_indec": "cargado",
  "rem": {
-  "historico": "ok (1680935 bytes)",
+  "historico": "ok (4595 filas de IPC)",
   "tablas": "ya está la última (relevamiento-expectativas-mercado-tablas-2026-11.xlsx)"
  },
  "itcrm": {
