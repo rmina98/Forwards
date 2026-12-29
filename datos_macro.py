@@ -382,7 +382,7 @@ def leer_rubros(archivo: Path = ARCHIVO_RUBROS) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- REM del BCRA (tablas del mes e histórico)
 URL_REM = "https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/informes"
-ARCHIVO_REM_HISTORICO = CARPETA / "rem_historico.xlsx"
+ARCHIVO_REM_HISTORICO = CARPETA / "rem_historico.csv"   # solo las filas de IPC (general y núcleo)
 
 
 def bajar_rem(estado: dict, hoy: date | None = None):
@@ -390,10 +390,18 @@ def bajar_rem(estado: dict, hoy: date | None = None):
     hoy = hoy or date.today()
     cab = {"User-Agent": "Mozilla/5.0"}
     try:
+        import io
         r = requests.get(f"{URL_REM}/relevamiento-expectativas-mercado-historico.xlsx", headers=cab, timeout=90)
         r.raise_for_status()
-        ARCHIVO_REM_HISTORICO.write_bytes(r.content)
-        estado["historico"] = f"ok ({len(r.content)} bytes)"
+        partes = []
+        for top10, hoja in ((True, "Base Completa TOP-10"), (False, "Base de Datos Completa")):
+            d = pd.read_excel(io.BytesIO(r.content), sheet_name=hoja, header=1)
+            d = d[d["Variable"].astype(str).str.startswith("Precios minoristas")]
+            d = d[["Fecha de pronóstico", "Variable", "Referencia", "Período", "Mediana"]].copy()
+            d.insert(0, "top10", top10)
+            partes.append(d)
+        pd.concat(partes).to_csv(ARCHIVO_REM_HISTORICO, index=False)
+        estado["historico"] = f"ok ({sum(len(x) for x in partes)} filas de IPC)"
     except Exception as e:
         estado["historico"] = f"error: {e}"
     # Tabla mensual: el REM de un mes se publica a principios del siguiente
@@ -425,8 +433,8 @@ def leer_rem_historico(archivo: Path = ARCHIVO_REM_HISTORICO, top10: bool = True
     (los que mejor pronostican), como usa el resto de la app; si no, la del total de participantes."""
     if not archivo.exists():
         return pd.DataFrame()
-    hoja = "Base Completa TOP-10" if top10 else "Base de Datos Completa"
-    df = pd.read_excel(archivo, sheet_name=hoja, header=1)
+    df = pd.read_csv(archivo)
+    df = df[df["top10"] == top10].copy()
     df["Fecha de pronóstico"] = pd.to_datetime(df["Fecha de pronóstico"], errors="coerce")
     df["Período texto"] = df["Período"].astype(str)
     df["Período"] = pd.to_datetime(df["Período"], errors="coerce")
@@ -469,7 +477,6 @@ def bajar_itcrm(estado: dict):
     try:
         r = requests.get(URL_ITCRM, headers={"User-Agent": "Mozilla/5.0"}, timeout=90)
         r.raise_for_status()
-        (CARPETA / "itcrm-serie.xlsx").write_bytes(r.content)
         xl = pd.ExcelFile(io.BytesIO(r.content))
         estado["hojas"] = xl.sheet_names
         df = None

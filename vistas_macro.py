@@ -532,3 +532,150 @@ def vista_inflacion():
     st.caption(f"Dato − REM Top 10 (mediana) de ese mismo mes. Verde: salió por debajo de lo esperado. En los últimos "
                f"12 meses la sorpresa promedio fue {f'{n12.mean():+.2f}'.replace('.', ',')} pp "
                f"({int((n12 < 0).sum())} de {len(n12)} por debajo).")
+
+
+# ================================================================ DÓLAR
+def _num(x: float, dec: int = 0) -> str:
+    return f"{x:,.{dec}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+@st.cache_data(show_spinner=False)
+def _datos_dolar(m_bcra: float, m_itcrm: float):
+    b = dm.leer_bcra()
+    return b, dm.leer_itcrm()
+
+
+def vista_dolar():
+    st.markdown(CSS, unsafe_allow_html=True)
+    b, itcrm = _datos_dolar(_mtime(dm.ARCHIVO_BCRA), _mtime(dm.ARCHIVO_ITCRM))
+    if b.empty or "banda_superior" not in b:
+        st.warning("Todavía no están los datos del BCRA: los baja el robot 'Datos macro' de GitHub.")
+        return
+    may = b["tc_mayorista"].dropna()
+    mino = b["tc_minorista"].dropna()
+    piso, techo = b["banda_inferior"].dropna(), b["banda_superior"].dropna()
+    res = b["reservas"].dropna()
+    comp = b["compras_divisas"].dropna()
+    f = may.index[-1]
+    v, v_ant = float(may.iloc[-1]), float(may.iloc[-2])
+    fin_mes_ant = may[may.index < date(f.year, f.month, 1)]
+    t_hoy = float(techo.loc[:f].iloc[-1]) if len(techo.loc[:f]) else None
+    p_hoy = float(piso.loc[:f].iloc[-1]) if len(piso.loc[:f]) else None
+
+    # ---- Tarjetas
+    st.caption(f"Datos del BCRA al {f:%d/%m/%Y} (tipo de cambio mayorista, Com. A 3500).")
+    cajas = [_caja("Dólar mayorista", f"$ {_num(v, 2)}",
+                   f"día: {f'{(v / v_ant - 1) * 100:+.2f}'.replace('.', ',')}%"
+                   + (f" · mes: {f'{(v / float(fin_mes_ant.iloc[-1]) - 1) * 100:+.1f}'.replace('.', ',')}%"
+                      if len(fin_mes_ant) else ""))]
+    if t_hoy and p_hoy:
+        cajas.append(_caja("Distancia al techo", f"{_num((t_hoy / v - 1) * 100, 1)}%",
+                           f"techo $ {_num(t_hoy, 2)}", VERDE if t_hoy / v - 1 > 0.05 else ROJO))
+        cajas.append(_caja("Distancia al piso", f"{_num((v / p_hoy - 1) * 100, 1)}%", f"piso $ {_num(p_hoy, 2)}"))
+    if len(res):
+        r_ult = float(res.iloc[-1])
+        r_mes = res[res.index < date(res.index[-1].year, res.index[-1].month, 1)]
+        cajas.append(_caja("Reservas brutas", f"US$ {_num(r_ult)} M",
+                           f"en el mes: {f'{r_ult - float(r_mes.iloc[-1]):+,.0f}'.replace(',', '.')} M"
+                           if len(r_mes) else f"al {res.index[-1]:%d/%m}"))
+    if len(comp):
+        u = comp.index[-1]
+        mes = comp[(comp.index >= date(u.year, u.month, 1))].sum()
+        anio = comp[(comp.index >= date(u.year, 1, 1))].sum()
+        cajas.append(_caja("Compras del BCRA", f"US$ {_num(mes)} M",
+                           f"en {MESES_CORTO[u.month - 1]} · en {u.year}: US$ {_num(anio)} M",
+                           VERDE if mes > 0 else ROJO if mes < 0 else "inherit"))
+    if len(itcrm):
+        prom = float(itcrm[itcrm.index >= date(2016, 1, 1)].mean())
+        cajas.append(_caja("Tipo de cambio real (ITCRM)", _num(itcrm.iloc[-1], 1),
+                           f"{f'{(itcrm.iloc[-1] / prom - 1) * 100:+.0f}'}% vs promedio 2016-hoy"))
+    cols = st.columns(len(cajas))
+    for c, h in zip(cols, cajas):
+        c.markdown(h, unsafe_allow_html=True)
+
+    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+    periodo = c2.selectbox("Período", ["3 meses", "6 meses", "1 año", "2 años"], index=2,
+                           key="dolar_periodo", label_visibility="collapsed")
+    meses = int(periodo.split()[0]) * (12 if "año" in periodo else 1)
+    desde = f - timedelta(days=int(meses * 30.5))
+
+    # ---- Dólar dentro de las bandas
+    c1.markdown("#### Dólar dentro de las bandas")
+    fig = go.Figure()
+    t_, p_ = techo[techo.index >= desde], piso[piso.index >= desde]
+    fig.add_trace(go.Scatter(x=list(t_.index), y=t_.values, name="Techo", mode="lines",
+                             line=dict(color=ROJO, width=1.5), hovertemplate="$%{y:,.2f}"))
+    fig.add_trace(go.Scatter(x=list(p_.index), y=p_.values, name="Piso", mode="lines", fill="tonexty",
+                             fillcolor="rgba(42,120,214,.07)", line=dict(color=VERDE, width=1.5),
+                             hovertemplate="$%{y:,.2f}"))
+    m_ = may[may.index >= desde]
+    fig.add_trace(go.Scatter(x=list(m_.index), y=m_.values, name="Mayorista", mode="lines",
+                             line=dict(color=AZUL, width=2.5), hovertemplate="$%{y:,.2f}"))
+    mi_ = mino[mino.index >= desde]
+    fig.add_trace(go.Scatter(x=list(mi_.index), y=mi_.values, name="Minorista", mode="lines",
+                             line=dict(color="#888", width=1, dash="dot"), hovertemplate="$%{y:,.2f}",
+                             visible="legendonly"))
+    fig.update_yaxes(tickprefix="$", gridcolor="rgba(128,128,128,.18)")
+    fig.update_layout(height=380, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                      legend=dict(orientation="h", y=1.1, x=0), plot_bgcolor="rgba(0,0,0,0)")
+    _meses_es(fig, [date(x.year, x.month, 1) for x in m_.index], cada=1 if meses <= 6 else 2 if meses <= 12 else 3)
+    st.plotly_chart(fig, width="stretch", key="dolar_bandas")
+    st.caption("Régimen de bandas cambiarias del BCRA. Tocá 'Minorista' en la leyenda para sumarlo.")
+
+    # ---- Reservas y compras
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("#### Reservas brutas")
+        r_ = res[res.index >= desde] / 1000
+        fig = go.Figure(go.Scatter(x=list(r_.index), y=r_.values, mode="lines", line=dict(color=AZUL, width=2),
+                                   fill="tozeroy", fillcolor="rgba(42,120,214,.06)",
+                                   hovertemplate="US$ %{y:,.1f} mil M<extra></extra>"))
+        if len(r_):
+            fig.update_yaxes(range=[float(r_.min()) * 0.95, float(r_.max()) * 1.03])
+        fig.update_yaxes(ticksuffix=" mil M", gridcolor="rgba(128,128,128,.18)")
+        fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                          showlegend=False)
+        _meses_es(fig, [date(x.year, x.month, 1) for x in r_.index], cada=2 if meses <= 12 else 3)
+        st.plotly_chart(fig, width="stretch", key="dolar_reservas")
+        st.caption("Millones de US$ divididos por mil (US$ mil millones).")
+    with c2:
+        st.markdown("#### Compras diarias del BCRA")
+        c_ = comp[comp.index >= desde]
+        acum = c_.groupby([pd.Index([d.year for d in c_.index])]).cumsum()
+        fig = go.Figure()
+        fig.add_trace(go.Bar(x=list(c_.index), y=c_.values, name="Diaria",
+                             marker_color=[VERDE if x >= 0 else ROJO for x in c_.values],
+                             hovertemplate="US$ %{y:,.0f} M"))
+        fig.add_trace(go.Scatter(x=list(acum.index), y=acum.values, name="Acumulado del año", mode="lines",
+                                 line=dict(color="#222", width=2), yaxis="y2", hovertemplate="US$ %{y:,.0f} M"))
+        fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                          hovermode="x unified", legend=dict(orientation="h", y=1.12, x=0),
+                          yaxis=dict(ticksuffix=" M", gridcolor="rgba(128,128,128,.18)", tickformat=",.0f"),
+                          yaxis2=dict(overlaying="y", side="right", ticksuffix=" M", showgrid=False,
+                                      tickformat=",.0f", rangemode="tozero"))
+        _meses_es(fig, [date(x.year, x.month, 1) for x in c_.index], cada=2 if meses <= 12 else 3)
+        st.plotly_chart(fig, width="stretch", key="dolar_compras")
+        st.caption("Variación de reservas por compra de divisas (millones de US$). El acumulado arranca de cero "
+                   "cada 1 de enero.")
+
+    # ---- Tipo de cambio real multilateral
+    if len(itcrm):
+        c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+        c1.markdown("#### Tipo de cambio real multilateral (ITCRM)")
+        desde_r = c2.selectbox("Desde", [2016, 2003, 1997], key="itcrm_desde", label_visibility="collapsed",
+                               format_func=lambda a: f"Desde {a}")
+        s = itcrm[itcrm.index >= date(desde_r, 1, 1)]
+        s_sem = s.groupby([pd.Index([date(d.year, d.month, 1) for d in s.index])]).mean() if desde_r < 2016 else s
+        prom = float(s.mean())
+        fig = go.Figure(go.Scatter(x=list(s_sem.index), y=s_sem.values, mode="lines", line=dict(color=AZUL, width=2),
+                                   hovertemplate="%{y:.1f}<extra></extra>"))
+        fig.add_hline(y=prom, line=dict(color="#888", dash="dot"),
+                      annotation_text=f"promedio desde {desde_r}: {_num(prom, 1)}", annotation_position="top left")
+        fig.add_trace(go.Scatter(x=[s.index[-1]], y=[s.iloc[-1]], mode="markers+text", text=[_num(s.iloc[-1], 1)],
+                                 textposition="middle right", marker=dict(size=9, color=AZUL), cliponaxis=False,
+                                 hoverinfo="skip"))
+        fig.update_layout(height=320, margin=dict(l=0, r=40, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                          showlegend=False, yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
+        st.plotly_chart(fig, width="stretch", key="dolar_itcrm")
+        st.caption("Índice base 17-12-2015 = 100 (BCRA). Más alto = peso más depreciado en términos reales "
+                   "(más competitivo); más bajo = peso más apreciado.")
