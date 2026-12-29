@@ -1,0 +1,565 @@
+periodo,flujo,codigo,descripcion,valor
+2023-01-01,expo,1,PRODUCTOS PRIMARIOS,9.5947e+08
+2023-01-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.50489e+09
+2023-01-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.31197e+09
+2023-01-01,expo,4,COMBUSTIBLE Y ENERGIA,4.81509e+08
+2023-01-01,expo,9,CONFIDENCIAL,6.46867e+08
+2023-01-01,impo,1,Bienes de Capital,8.74248e+08
+2023-01-01,impo,2,Bienes Intermedios,1.85924e+09
+2023-01-01,impo,3,Combustibles y Lubricantes,6.93604e+08
+2023-01-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.17268e+09
+2023-01-01,impo,5,Bienes de Consumo,6.26322e+08
+2023-01-01,impo,6,Vehiculos Automotores de Pasajeros,1.05049e+08
+2023-01-01,impo,9,Resto,3.5448e+07
+2023-02-01,expo,1,PRODUCTOS PRIMARIOS,1.08668e+09
+2023-02-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.48562e+09
+2023-02-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.33274e+09
+2023-02-01,expo,4,COMBUSTIBLE Y ENERGIA,4.98082e+08
+2023-02-01,expo,9,CONFIDENCIAL,8.58903e+08
+2023-02-01,impo,1,Bienes de Capital,7.19633e+08
+2023-02-01,impo,2,Bienes Intermedios,1.87152e+09
+2023-02-01,impo,3,Combustibles y Lubricantes,6.0815e+08
+2023-02-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.07391e+09
+2023-02-01,impo,5,Bienes de Consumo,5.80064e+08
+2023-02-01,impo,6,Vehiculos Automotores de Pasajeros,1.42896e+08
+2023-02-01,impo,9,Resto,3.48382e+07
+2023-03-01,expo,1,PRODUCTOS PRIMARIOS,1.26251e+09
+2023-03-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.55319e+09
+2023-03-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.6199e+09
+2023-03-01,expo,4,COMBUSTIBLE Y ENERGIA,5.53007e+08
+2023-03-01,expo,9,CONFIDENCIAL,7.82505e+08
+2023-03-01,impo,1,Bienes de Capital,9.82212e+08
+2023-03-01,impo,2,Bienes Intermedios,2.94719e+09
+2023-03-01,impo,3,Combustibles y Lubricantes,5.62085e+08
+2023-03-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.3943e+09
+2023-03-01,impo,5,Bienes de Consumo,7.50117e+08
+2023-03-01,impo,6,Vehiculos Automotores de Pasajeros,1.65929e+08
+2023-03-01,impo,9,Resto,4.19766e+07
+2023-04-01,expo,1,PRODUCTOS PRIMARIOS,9.13595e+08
+2023-04-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.02967e+09
+2023-04-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.78448e+09
+2023-04-01,expo,4,COMBUSTIBLE Y ENERGIA,5.62455e+08
+2023-04-01,expo,9,CONFIDENCIAL,5.28819e+08
+2023-04-01,impo,1,Bienes de Capital,8.23754e+08
+2023-04-01,impo,2,Bienes Intermedios,2.56285e+09
+2023-04-01,impo,3,Combustibles y Lubricantes,5.82214e+08
+2023-04-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.32169e+09
+2023-04-01,impo,5,Bienes de Consumo,6.48848e+08
+2023-04-01,impo,6,Vehiculos Automotores de Pasajeros,1.30836e+08
+2023-04-01,impo,9,Resto,3.98699e+07
+2023-05-01,expo,1,PRODUCTOS PRIMARIOS,1.23697e+09
+2023-05-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.1981e+09
+2023-05-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.62039e+09
+2023-05-01,expo,4,COMBUSTIBLE Y ENERGIA,5.57202e+08
+2023-05-01,expo,9,CONFIDENCIAL,6.6782e+08
+2023-05-01,impo,1,Bienes de Capital,1.10717e+09
+2023-05-01,impo,2,Bienes Intermedios,2.80904e+09
+2023-05-01,impo,3,Combustibles y Lubricantes,1.01365e+09
+2023-05-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.47378e+09
+2023-05-01,impo,5,Bienes de Consumo,7.08717e+08
+2023-05-01,impo,6,Vehiculos Automotores de Pasajeros,2.51547e+08
+2023-05-01,impo,9,Resto,4.23119e+07
+2023-06-01,expo,1,PRODUCTOS PRIMARIOS,1.19586e+09
+2023-06-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.74151e+09
+2023-06-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.37961e+09
+2023-06-01,expo,4,COMBUSTIBLE Y ENERGIA,4.42181e+08
+2023-06-01,expo,9,CONFIDENCIAL,6.74363e+08
+2023-06-01,impo,1,Bienes de Capital,9.28742e+08
+2023-06-01,impo,2,Bienes Intermedios,2.89158e+09
+2023-06-01,impo,3,Combustibles y Lubricantes,1.09845e+09
+2023-06-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.40475e+09
+2023-06-01,impo,5,Bienes de Consumo,6.65345e+08
+2023-06-01,impo,6,Vehiculos Automotores de Pasajeros,2.1965e+08
+2023-06-01,impo,9,Resto,4.35133e+07
+2023-07-01,expo,1,PRODUCTOS PRIMARIOS,1.31271e+09
+2023-07-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.74526e+09
+2023-07-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.73546e+09
+2023-07-01,expo,4,COMBUSTIBLE Y ENERGIA,5.363e+08
+2023-07-01,expo,9,CONFIDENCIAL,7.56066e+08
+2023-07-01,impo,1,Bienes de Capital,9.55892e+08
+2023-07-01,impo,2,Bienes Intermedios,2.6611e+09
+2023-07-01,impo,3,Combustibles y Lubricantes,9.79384e+08
+2023-07-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.39336e+09
+2023-07-01,impo,5,Bienes de Consumo,6.79122e+08
+2023-07-01,impo,6,Vehiculos Automotores de Pasajeros,4.09998e+07
+2023-07-01,impo,9,Resto,4.43398e+07
+2023-08-01,expo,1,PRODUCTOS PRIMARIOS,1.34781e+09
+2023-08-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.69439e+09
+2023-08-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.58938e+09
+2023-08-01,expo,4,COMBUSTIBLE Y ENERGIA,5.44174e+08
+2023-08-01,expo,9,CONFIDENCIAL,7.5906e+08
+2023-08-01,impo,1,Bienes de Capital,1.15795e+09
+2023-08-01,impo,2,Bienes Intermedios,2.68591e+09
+2023-08-01,impo,3,Combustibles y Lubricantes,6.28966e+08
+2023-08-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.62858e+09
+2023-08-01,impo,5,Bienes de Consumo,7.34798e+08
+2023-08-01,impo,6,Vehiculos Automotores de Pasajeros,1.7949e+07
+2023-08-01,impo,9,Resto,4.45801e+07
+2023-09-01,expo,1,PRODUCTOS PRIMARIOS,1.30344e+09
+2023-09-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.54172e+09
+2023-09-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.83868e+09
+2023-09-01,expo,4,COMBUSTIBLE Y ENERGIA,5.39857e+08
+2023-09-01,expo,9,CONFIDENCIAL,5.64673e+08
+2023-09-01,impo,1,Bienes de Capital,1.07725e+09
+2023-09-01,impo,2,Bienes Intermedios,2.28971e+09
+2023-09-01,impo,3,Combustibles y Lubricantes,5.1483e+08
+2023-09-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.52587e+09
+2023-09-01,impo,5,Bienes de Consumo,6.90716e+08
+2023-09-01,impo,6,Vehiculos Automotores de Pasajeros,3.76723e+08
+2023-09-01,impo,9,Resto,4.52853e+07
+2023-10-01,expo,1,PRODUCTOS PRIMARIOS,1.03376e+09
+2023-10-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.41274e+09
+2023-10-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.68279e+09
+2023-10-01,expo,4,COMBUSTIBLE Y ENERGIA,6.83181e+08
+2023-10-01,expo,9,CONFIDENCIAL,6.13954e+08
+2023-10-01,impo,1,Bienes de Capital,9.62084e+08
+2023-10-01,impo,2,Bienes Intermedios,2.08798e+09
+2023-10-01,impo,3,Combustibles y Lubricantes,5.0187e+08
+2023-10-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.3611e+09
+2023-10-01,impo,5,Bienes de Consumo,6.77601e+08
+2023-10-01,impo,6,Vehiculos Automotores de Pasajeros,2.15507e+08
+2023-10-01,impo,9,Resto,4.31563e+07
+2023-11-01,expo,1,PRODUCTOS PRIMARIOS,5.86656e+08
+2023-11-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.31228e+09
+2023-11-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.63409e+09
+2023-11-01,expo,4,COMBUSTIBLE Y ENERGIA,5.17095e+08
+2023-11-01,expo,9,CONFIDENCIAL,8.94166e+08
+2023-11-01,impo,1,Bienes de Capital,8.51051e+08
+2023-11-01,impo,2,Bienes Intermedios,2.19117e+09
+2023-11-01,impo,3,Combustibles y Lubricantes,3.90991e+08
+2023-11-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.31331e+09
+2023-11-01,impo,5,Bienes de Consumo,6.65808e+08
+2023-11-01,impo,6,Vehiculos Automotores de Pasajeros,6.1399e+07
+2023-11-01,impo,9,Resto,4.37079e+07
+2023-12-01,expo,1,PRODUCTOS PRIMARIOS,9.35386e+08
+2023-12-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.33416e+09
+2023-12-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.56812e+09
+2023-12-01,expo,4,COMBUSTIBLE Y ENERGIA,7.01949e+08
+2023-12-01,expo,9,CONFIDENCIAL,7.65456e+08
+2023-12-01,impo,1,Bienes de Capital,5.83567e+08
+2023-12-01,impo,2,Bienes Intermedios,1.80384e+09
+2023-12-01,impo,3,Combustibles y Lubricantes,3.12443e+08
+2023-12-01,impo,4,Piezas y Accesorios para Bienes de Capital,9.02982e+08
+2023-12-01,impo,5,Bienes de Consumo,5.06659e+08
+2023-12-01,impo,6,Vehiculos Automotores de Pasajeros,1.18715e+08
+2023-12-01,impo,9,Resto,3.82738e+07
+2024-01-01,expo,1,PRODUCTOS PRIMARIOS,1.47109e+09
+2024-01-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.4519e+09
+2024-01-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.12456e+09
+2024-01-01,expo,4,COMBUSTIBLE Y ENERGIA,6.3561e+08
+2024-01-01,expo,9,CONFIDENCIAL,7.2916e+08
+2024-01-01,impo,1,Bienes de Capital,7.73207e+08
+2024-01-01,impo,2,Bienes Intermedios,1.76258e+09
+2024-01-01,impo,3,Combustibles y Lubricantes,2.93374e+08
+2024-01-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.02053e+09
+2024-01-01,impo,5,Bienes de Consumo,5.48215e+08
+2024-01-01,impo,6,Vehiculos Automotores de Pasajeros,1.86037e+08
+2024-01-01,impo,9,Resto,2.00053e+07
+2024-02-01,expo,1,PRODUCTOS PRIMARIOS,1.277e+09
+2024-02-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.5805e+09
+2024-02-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.25063e+09
+2024-02-01,expo,4,COMBUSTIBLE Y ENERGIA,5.9314e+08
+2024-02-01,expo,9,CONFIDENCIAL,8.48885e+08
+2024-02-01,impo,1,Bienes de Capital,7.2347e+08
+2024-02-01,impo,2,Bienes Intermedios,1.63595e+09
+2024-02-01,impo,3,Combustibles y Lubricantes,1.87504e+08
+2024-02-01,impo,4,Piezas y Accesorios para Bienes de Capital,8.87299e+08
+2024-02-01,impo,5,Bienes de Consumo,4.66041e+08
+2024-02-01,impo,6,Vehiculos Automotores de Pasajeros,2.01636e+08
+2024-02-01,impo,9,Resto,1.616e+07
+2024-03-01,expo,1,PRODUCTOS PRIMARIOS,1.62387e+09
+2024-03-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.8121e+09
+2024-03-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.49602e+09
+2024-03-01,expo,4,COMBUSTIBLE Y ENERGIA,6.93737e+08
+2024-03-01,expo,9,CONFIDENCIAL,8.66221e+08
+2024-03-01,impo,1,Bienes de Capital,6.74639e+08
+2024-03-01,impo,2,Bienes Intermedios,1.86155e+09
+2024-03-01,impo,3,Combustibles y Lubricantes,1.31634e+08
+2024-03-01,impo,4,Piezas y Accesorios para Bienes de Capital,9.63511e+08
+2024-03-01,impo,5,Bienes de Consumo,4.94115e+08
+2024-03-01,impo,6,Vehiculos Automotores de Pasajeros,1.89046e+08
+2024-03-01,impo,9,Resto,1.70763e+07
+2024-04-01,expo,1,PRODUCTOS PRIMARIOS,1.44171e+09
+2024-04-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.98878e+09
+2024-04-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.48277e+09
+2024-04-01,expo,4,COMBUSTIBLE Y ENERGIA,8.98551e+08
+2024-04-01,expo,9,CONFIDENCIAL,6.99477e+08
+2024-04-01,impo,1,Bienes de Capital,7.00173e+08
+2024-04-01,impo,2,Bienes Intermedios,1.96925e+09
+2024-04-01,impo,3,Combustibles y Lubricantes,2.41115e+08
+2024-04-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.08644e+09
+2024-04-01,impo,5,Bienes de Consumo,5.46146e+08
+2024-04-01,impo,6,Vehiculos Automotores de Pasajeros,1.40128e+08
+2024-04-01,impo,9,Resto,2.12678e+07
+2024-05-01,expo,1,PRODUCTOS PRIMARIOS,1.93361e+09
+2024-05-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.37118e+09
+2024-05-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.76548e+09
+2024-05-01,expo,4,COMBUSTIBLE Y ENERGIA,6.72036e+08
+2024-05-01,expo,9,CONFIDENCIAL,9.24225e+08
+2024-05-01,impo,1,Bienes de Capital,7.37978e+08
+2024-05-01,impo,2,Bienes Intermedios,2.04751e+09
+2024-05-01,impo,3,Combustibles y Lubricantes,4.37764e+08
+2024-05-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.06178e+09
+2024-05-01,impo,5,Bienes de Consumo,5.13961e+08
+2024-05-01,impo,6,Vehiculos Automotores de Pasajeros,1.90128e+08
+2024-05-01,impo,9,Resto,2.29992e+07
+2024-06-01,expo,1,PRODUCTOS PRIMARIOS,1.6709e+09
+2024-06-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.1289e+09
+2024-06-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.52641e+09
+2024-06-01,expo,4,COMBUSTIBLE Y ENERGIA,5.69215e+08
+2024-06-01,expo,9,CONFIDENCIAL,6.71814e+08
+2024-06-01,impo,1,Bienes de Capital,6.06321e+08
+2024-06-01,impo,2,Bienes Intermedios,1.7942e+09
+2024-06-01,impo,3,Combustibles y Lubricantes,7.71001e+08
+2024-06-01,impo,4,Piezas y Accesorios para Bienes de Capital,8.8034e+08
+2024-06-01,impo,5,Bienes de Consumo,4.67988e+08
+2024-06-01,impo,6,Vehiculos Automotores de Pasajeros,1.46133e+08
+2024-06-01,impo,9,Resto,2.14701e+07
+2024-07-01,expo,1,PRODUCTOS PRIMARIOS,1.55693e+09
+2024-07-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.32878e+09
+2024-07-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.72824e+09
+2024-07-01,expo,4,COMBUSTIBLE Y ENERGIA,8.16044e+08
+2024-07-01,expo,9,CONFIDENCIAL,7.55795e+08
+2024-07-01,impo,1,Bienes de Capital,8.32891e+08
+2024-07-01,impo,2,Bienes Intermedios,2.2049e+09
+2024-07-01,impo,3,Combustibles y Lubricantes,7.30084e+08
+2024-07-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.06623e+09
+2024-07-01,impo,5,Bienes de Consumo,6.49925e+08
+2024-07-01,impo,6,Vehiculos Automotores de Pasajeros,2.18349e+08
+2024-07-01,impo,9,Resto,2.46759e+07
+2024-08-01,expo,1,PRODUCTOS PRIMARIOS,1.33729e+09
+2024-08-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.03095e+09
+2024-08-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.91464e+09
+2024-08-01,expo,4,COMBUSTIBLE Y ENERGIA,7.18687e+08
+2024-08-01,expo,9,CONFIDENCIAL,7.56227e+08
+2024-08-01,impo,1,Bienes de Capital,7.22737e+08
+2024-08-01,impo,2,Bienes Intermedios,1.69651e+09
+2024-08-01,impo,3,Combustibles y Lubricantes,4.98323e+08
+2024-08-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.12343e+09
+2024-08-01,impo,5,Bienes de Consumo,5.99494e+08
+2024-08-01,impo,6,Vehiculos Automotores de Pasajeros,2.16826e+08
+2024-08-01,impo,9,Resto,2.56221e+07
+2024-09-01,expo,1,PRODUCTOS PRIMARIOS,1.30209e+09
+2024-09-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.26572e+09
+2024-09-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.92223e+09
+2024-09-01,expo,4,COMBUSTIBLE Y ENERGIA,6.51381e+08
+2024-09-01,expo,9,CONFIDENCIAL,8.11457e+08
+2024-09-01,impo,1,Bienes de Capital,1.06729e+09
+2024-09-01,impo,2,Bienes Intermedios,2.2168e+09
+2024-09-01,impo,3,Combustibles y Lubricantes,1.84249e+08
+2024-09-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.31888e+09
+2024-09-01,impo,5,Bienes de Consumo,7.94401e+08
+2024-09-01,impo,6,Vehiculos Automotores de Pasajeros,3.66385e+08
+2024-09-01,impo,9,Resto,2.29574e+07
+2024-10-01,expo,1,PRODUCTOS PRIMARIOS,1.0662e+09
+2024-10-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.53832e+09
+2024-10-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.05155e+09
+2024-10-01,expo,4,COMBUSTIBLE Y ENERGIA,6.56932e+08
+2024-10-01,expo,9,CONFIDENCIAL,7.19245e+08
+2024-10-01,impo,1,Bienes de Capital,1.11635e+09
+2024-10-01,impo,2,Bienes Intermedios,2.24308e+09
+2024-10-01,impo,3,Combustibles y Lubricantes,1.9849e+08
+2024-10-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.40888e+09
+2024-10-01,impo,5,Bienes de Consumo,8.02579e+08
+2024-10-01,impo,6,Vehiculos Automotores de Pasajeros,3.21996e+08
+2024-10-01,impo,9,Resto,2.90806e+07
+2024-11-01,expo,1,PRODUCTOS PRIMARIOS,9.59569e+08
+2024-11-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.27829e+09
+2024-11-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.89209e+09
+2024-11-01,expo,4,COMBUSTIBLE Y ENERGIA,5.60521e+08
+2024-11-01,expo,9,CONFIDENCIAL,8.35531e+08
+2024-11-01,impo,1,Bienes de Capital,9.3185e+08
+2024-11-01,impo,2,Bienes Intermedios,1.86494e+09
+2024-11-01,impo,3,Combustibles y Lubricantes,1.32285e+08
+2024-11-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.24803e+09
+2024-11-01,impo,5,Bienes de Consumo,7.39531e+08
+2024-11-01,impo,6,Vehiculos Automotores de Pasajeros,3.03301e+08
+2024-11-01,impo,9,Resto,2.91357e+07
+2024-12-01,expo,1,PRODUCTOS PRIMARIOS,1.22447e+09
+2024-12-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.12733e+09
+2024-12-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.97317e+09
+2024-12-01,expo,4,COMBUSTIBLE Y ENERGIA,9.46195e+08
+2024-12-01,expo,9,CONFIDENCIAL,7.77849e+08
+2024-12-01,impo,1,Bienes de Capital,1.07408e+09
+2024-12-01,impo,2,Bienes Intermedios,1.73552e+09
+2024-12-01,impo,3,Combustibles y Lubricantes,1.81265e+08
+2024-12-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.15958e+09
+2024-12-01,impo,5,Bienes de Consumo,7.82012e+08
+2024-12-01,impo,6,Vehiculos Automotores de Pasajeros,3.92924e+08
+2024-12-01,impo,9,Resto,4.20323e+07
+2025-01-01,expo,1,PRODUCTOS PRIMARIOS,1.37909e+09
+2025-01-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.78452e+09
+2025-01-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.28608e+09
+2025-01-01,expo,4,COMBUSTIBLE Y ENERGIA,7.52069e+08
+2025-01-01,expo,9,CONFIDENCIAL,7.1309e+08
+2025-01-01,impo,1,Bienes de Capital,1.18612e+09
+2025-01-01,impo,2,Bienes Intermedios,1.95178e+09
+2025-01-01,impo,3,Combustibles y Lubricantes,2.06026e+08
+2025-01-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.31807e+09
+2025-01-01,impo,5,Bienes de Consumo,8.08484e+08
+2025-01-01,impo,6,Vehiculos Automotores de Pasajeros,2.3415e+08
+2025-01-01,impo,9,Resto,4.81104e+07
+2025-02-01,expo,1,PRODUCTOS PRIMARIOS,1.46017e+09
+2025-02-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.75793e+09
+2025-02-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.51815e+09
+2025-02-01,expo,4,COMBUSTIBLE Y ENERGIA,6.51899e+08
+2025-02-01,expo,9,CONFIDENCIAL,7.51548e+08
+2025-02-01,impo,1,Bienes de Capital,1.28773e+09
+2025-02-01,impo,2,Bienes Intermedios,1.856e+09
+2025-02-01,impo,3,Combustibles y Lubricantes,2.30072e+08
+2025-02-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.22637e+09
+2025-02-01,impo,5,Bienes de Consumo,8.26975e+08
+2025-02-01,impo,6,Vehiculos Automotores de Pasajeros,3.9283e+08
+2025-02-01,impo,9,Resto,4.43091e+07
+2025-03-01,expo,1,PRODUCTOS PRIMARIOS,1.35249e+09
+2025-03-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.91993e+09
+2025-03-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.71723e+09
+2025-03-01,expo,4,COMBUSTIBLE Y ENERGIA,7.16074e+08
+2025-03-01,expo,9,CONFIDENCIAL,9.3662e+08
+2025-03-01,impo,1,Bienes de Capital,1.17427e+09
+2025-03-01,impo,2,Bienes Intermedios,1.975e+09
+2025-03-01,impo,3,Combustibles y Lubricantes,2.35578e+08
+2025-03-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.32268e+09
+2025-03-01,impo,5,Bienes de Consumo,8.68033e+08
+2025-03-01,impo,6,Vehiculos Automotores de Pasajeros,3.91394e+08
+2025-03-01,impo,9,Resto,5.18965e+07
+2025-04-01,expo,1,PRODUCTOS PRIMARIOS,1.5526e+09
+2025-04-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.02612e+09
+2025-04-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.5877e+09
+2025-04-01,expo,4,COMBUSTIBLE Y ENERGIA,6.67972e+08
+2025-04-01,expo,9,CONFIDENCIAL,8.39935e+08
+2025-04-01,impo,1,Bienes de Capital,1.2141e+09
+2025-04-01,impo,2,Bienes Intermedios,2.15813e+09
+2025-04-01,impo,3,Combustibles y Lubricantes,2.7801e+08
+2025-04-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.3575e+09
+2025-04-01,impo,5,Bienes de Consumo,9.70555e+08
+2025-04-01,impo,6,Vehiculos Automotores de Pasajeros,4.26733e+08
+2025-04-01,impo,9,Resto,5.49194e+07
+2025-05-01,expo,1,PRODUCTOS PRIMARIOS,1.79988e+09
+2025-05-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.18443e+09
+2025-05-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.73173e+09
+2025-05-01,expo,4,COMBUSTIBLE Y ENERGIA,6.04603e+08
+2025-05-01,expo,9,CONFIDENCIAL,7.74548e+08
+2025-05-01,impo,1,Bienes de Capital,1.24723e+09
+2025-05-01,impo,2,Bienes Intermedios,2.06789e+09
+2025-05-01,impo,3,Combustibles y Lubricantes,3.01635e+08
+2025-05-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.40886e+09
+2025-05-01,impo,5,Bienes de Consumo,8.99946e+08
+2025-05-01,impo,6,Vehiculos Automotores de Pasajeros,4.94602e+08
+2025-05-01,impo,9,Resto,6.78118e+07
+2025-06-01,expo,1,PRODUCTOS PRIMARIOS,1.69333e+09
+2025-06-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.25454e+09
+2025-06-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.7292e+09
+2025-06-01,expo,4,COMBUSTIBLE Y ENERGIA,9.04602e+08
+2025-06-01,expo,9,CONFIDENCIAL,6.93582e+08
+2025-06-01,impo,1,Bienes de Capital,1.21691e+09
+2025-06-01,impo,2,Bienes Intermedios,2.14018e+09
+2025-06-01,impo,3,Combustibles y Lubricantes,3.51135e+08
+2025-06-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.20752e+09
+2025-06-01,impo,5,Bienes de Consumo,8.93494e+08
+2025-06-01,impo,6,Vehiculos Automotores de Pasajeros,5.09322e+08
+2025-06-01,impo,9,Resto,7.73504e+07
+2025-07-01,expo,1,PRODUCTOS PRIMARIOS,1.99732e+09
+2025-07-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.51755e+09
+2025-07-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.71292e+09
+2025-07-01,expo,4,COMBUSTIBLE Y ENERGIA,6.84087e+08
+2025-07-01,expo,9,CONFIDENCIAL,8.48688e+08
+2025-07-01,impo,1,Bienes de Capital,1.26503e+09
+2025-07-01,impo,2,Bienes Intermedios,2.0825e+09
+2025-07-01,impo,3,Combustibles y Lubricantes,6.62175e+08
+2025-07-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.27286e+09
+2025-07-01,impo,5,Bienes de Consumo,9.59106e+08
+2025-07-01,impo,6,Vehiculos Automotores de Pasajeros,5.13641e+08
+2025-07-01,impo,9,Resto,9.83587e+07
+2025-08-01,expo,1,PRODUCTOS PRIMARIOS,1.86418e+09
+2025-08-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.41201e+09
+2025-08-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.88858e+09
+2025-08-01,expo,4,COMBUSTIBLE Y ENERGIA,8.98627e+08
+2025-08-01,expo,9,CONFIDENCIAL,8.39616e+08
+2025-08-01,impo,1,Bienes de Capital,1.27051e+09
+2025-08-01,impo,2,Bienes Intermedios,1.97087e+09
+2025-08-01,impo,3,Combustibles y Lubricantes,3.07014e+08
+2025-08-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.27142e+09
+2025-08-01,impo,5,Bienes de Consumo,9.91937e+08
+2025-08-01,impo,6,Vehiculos Automotores de Pasajeros,5.54294e+08
+2025-08-01,impo,9,Resto,9.66849e+07
+2025-09-01,expo,1,PRODUCTOS PRIMARIOS,1.9032e+09
+2025-09-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.62886e+09
+2025-09-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.85787e+09
+2025-09-01,expo,4,COMBUSTIBLE Y ENERGIA,8.6846e+08
+2025-09-01,expo,9,CONFIDENCIAL,8.69796e+08
+2025-09-01,impo,1,Bienes de Capital,1.57669e+09
+2025-09-01,impo,2,Bienes Intermedios,2.25322e+09
+2025-09-01,impo,3,Combustibles y Lubricantes,1.75249e+08
+2025-09-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.30158e+09
+2025-09-01,impo,5,Bienes de Consumo,1.15725e+09
+2025-09-01,impo,6,Vehiculos Automotores de Pasajeros,6.17834e+08
+2025-09-01,impo,9,Resto,1.09303e+08
+2025-10-01,expo,1,PRODUCTOS PRIMARIOS,1.73974e+09
+2025-10-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.45974e+09
+2025-10-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.16816e+09
+2025-10-01,expo,4,COMBUSTIBLE Y ENERGIA,7.42168e+08
+2025-10-01,expo,9,CONFIDENCIAL,8.52828e+08
+2025-10-01,impo,1,Bienes de Capital,1.34009e+09
+2025-10-01,impo,2,Bienes Intermedios,2.37187e+09
+2025-10-01,impo,3,Combustibles y Lubricantes,2.00871e+08
+2025-10-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.40028e+09
+2025-10-01,impo,5,Bienes de Consumo,1.19409e+09
+2025-10-01,impo,6,Vehiculos Automotores de Pasajeros,5.44877e+08
+2025-10-01,impo,9,Resto,9.78923e+07
+2025-11-01,expo,1,PRODUCTOS PRIMARIOS,1.91465e+09
+2025-11-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.32934e+09
+2025-11-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.03241e+09
+2025-11-01,expo,4,COMBUSTIBLE Y ENERGIA,8.65304e+08
+2025-11-01,expo,9,CONFIDENCIAL,9.91032e+08
+2025-11-01,impo,1,Bienes de Capital,1.05373e+09
+2025-11-01,impo,2,Bienes Intermedios,1.78873e+09
+2025-11-01,impo,3,Combustibles y Lubricantes,1.49357e+08
+2025-11-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.08097e+09
+2025-11-01,impo,5,Bienes de Consumo,9.15983e+08
+2025-11-01,impo,6,Vehiculos Automotores de Pasajeros,5.09978e+08
+2025-11-01,impo,9,Resto,9.92466e+07
+2025-12-01,expo,1,PRODUCTOS PRIMARIOS,1.76843e+09
+2025-12-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.98678e+09
+2025-12-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.00043e+09
+2025-12-01,expo,4,COMBUSTIBLE Y ENERGIA,9.73911e+08
+2025-12-01,expo,9,CONFIDENCIAL,7.52854e+08
+2025-12-01,impo,1,Bienes de Capital,1.24021e+09
+2025-12-01,impo,2,Bienes Intermedios,1.68418e+09
+2025-12-01,impo,3,Combustibles y Lubricantes,1.73978e+08
+2025-12-01,impo,4,Piezas y Accesorios para Bienes de Capital,9.44425e+08
+2025-12-01,impo,5,Bienes de Consumo,9.15509e+08
+2025-12-01,impo,6,Vehiculos Automotores de Pasajeros,4.88232e+08
+2025-12-01,impo,9,Resto,1.09369e+08
+2026-01-01,expo,1,PRODUCTOS PRIMARIOS,1.87331e+09
+2026-01-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.78417e+09
+2026-01-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.63898e+09
+2026-01-01,expo,4,COMBUSTIBLE Y ENERGIA,7.67714e+08
+2026-01-01,expo,9,CONFIDENCIAL,1.18112e+09
+2026-01-01,impo,1,Bienes de Capital,1.08787e+09
+2026-01-01,impo,2,Bienes Intermedios,1.49528e+09
+2026-01-01,impo,3,Combustibles y Lubricantes,1.4911e+08
+2026-01-01,impo,4,Piezas y Accesorios para Bienes de Capital,8.91079e+08
+2026-01-01,impo,5,Bienes de Consumo,8.55437e+08
+2026-01-01,impo,6,Vehiculos Automotores de Pasajeros,4.83706e+08
+2026-01-01,impo,9,Resto,9.41915e+07
+2026-02-01,expo,1,PRODUCTOS PRIMARIOS,1.5869e+09
+2026-02-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),1.61809e+09
+2026-02-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),1.581e+09
+2026-02-01,expo,4,COMBUSTIBLE Y ENERGIA,5.92397e+08
+2026-02-01,expo,9,CONFIDENCIAL,5.84953e+08
+2026-02-01,impo,1,Bienes de Capital,1.06124e+09
+2026-02-01,impo,2,Bienes Intermedios,1.77933e+09
+2026-02-01,impo,3,Combustibles y Lubricantes,1.37696e+08
+2026-02-01,impo,4,Piezas y Accesorios para Bienes de Capital,9.20578e+08
+2026-02-01,impo,5,Bienes de Consumo,8.01808e+08
+2026-02-01,impo,6,Vehiculos Automotores de Pasajeros,3.70246e+08
+2026-02-01,impo,9,Resto,9.56791e+07
+2026-03-01,expo,1,PRODUCTOS PRIMARIOS,2.17118e+09
+2026-03-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.32682e+09
+2026-03-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.20834e+09
+2026-03-01,expo,4,COMBUSTIBLE Y ENERGIA,9.74667e+08
+2026-03-01,expo,9,CONFIDENCIAL,1.01607e+09
+2026-03-01,impo,1,Bienes de Capital,1.22674e+09
+2026-03-01,impo,2,Bienes Intermedios,2.17655e+09
+2026-03-01,impo,3,Combustibles y Lubricantes,1.38898e+08
+2026-03-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.08269e+09
+2026-03-01,impo,5,Bienes de Consumo,9.25015e+08
+2026-03-01,impo,6,Vehiculos Automotores de Pasajeros,4.59163e+08
+2026-03-01,impo,9,Resto,1.06843e+08
+2026-04-01,expo,1,PRODUCTOS PRIMARIOS,1.9821e+09
+2026-04-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.35929e+09
+2026-04-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.38715e+09
+2026-04-01,expo,4,COMBUSTIBLE Y ENERGIA,1.27934e+09
+2026-04-01,expo,9,CONFIDENCIAL,9.08044e+08
+2026-04-01,impo,1,Bienes de Capital,1.14191e+09
+2026-04-01,impo,2,Bienes Intermedios,2.2468e+09
+2026-04-01,impo,3,Combustibles y Lubricantes,1.51451e+08
+2026-04-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.12086e+09
+2026-04-01,impo,5,Bienes de Consumo,9.78293e+08
+2026-04-01,impo,6,Vehiculos Automotores de Pasajeros,4.39588e+08
+2026-04-01,impo,9,Resto,1.24236e+08
+2026-05-01,expo,1,PRODUCTOS PRIMARIOS,2.32141e+09
+2026-05-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.63854e+09
+2026-05-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.24359e+09
+2026-05-01,expo,4,COMBUSTIBLE Y ENERGIA,1.46018e+09
+2026-05-01,expo,9,CONFIDENCIAL,9.14092e+08
+2026-05-01,impo,1,Bienes de Capital,1.16244e+09
+2026-05-01,impo,2,Bienes Intermedios,2.24652e+09
+2026-05-01,impo,3,Combustibles y Lubricantes,2.97445e+08
+2026-05-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.0348e+09
+2026-05-01,impo,5,Bienes de Consumo,8.78919e+08
+2026-05-01,impo,6,Vehiculos Automotores de Pasajeros,3.89457e+08
+2026-05-01,impo,9,Resto,1.18452e+08
+2026-06-01,expo,1,PRODUCTOS PRIMARIOS,1.80488e+09
+2026-06-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.98355e+09
+2026-06-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.25799e+09
+2026-06-01,expo,4,COMBUSTIBLE Y ENERGIA,1.31952e+09
+2026-06-01,expo,9,CONFIDENCIAL,7.45912e+08
+2026-06-01,impo,1,Bienes de Capital,1.11919e+09
+2026-06-01,impo,2,Bienes Intermedios,2.34358e+09
+2026-06-01,impo,3,Combustibles y Lubricantes,8.10014e+08
+2026-06-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.0943e+09
+2026-06-01,impo,5,Bienes de Consumo,9.22777e+08
+2026-06-01,impo,6,Vehiculos Automotores de Pasajeros,4.55407e+08
+2026-06-01,impo,9,Resto,1.31387e+08
+2026-07-01,expo,1,PRODUCTOS PRIMARIOS,1.93615e+09
+2026-07-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.74359e+09
+2026-07-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.05017e+09
+2026-07-01,expo,4,COMBUSTIBLE Y ENERGIA,1.42841e+09
+2026-07-01,expo,9,CONFIDENCIAL,6.95546e+08
+2026-07-01,impo,1,Bienes de Capital,1.16717e+09
+2026-07-01,impo,2,Bienes Intermedios,2.42586e+09
+2026-07-01,impo,3,Combustibles y Lubricantes,6.30698e+08
+2026-07-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.08277e+09
+2026-07-01,impo,5,Bienes de Consumo,8.89078e+08
+2026-07-01,impo,6,Vehiculos Automotores de Pasajeros,4.48006e+08
+2026-07-01,impo,9,Resto,1.12156e+08
+2026-08-01,expo,1,PRODUCTOS PRIMARIOS,1.56774e+09
+2026-08-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.92623e+09
+2026-08-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.26673e+09
+2026-08-01,expo,4,COMBUSTIBLE Y ENERGIA,1.29076e+09
+2026-08-01,expo,9,CONFIDENCIAL,8.14421e+08
+2026-08-01,impo,1,Bienes de Capital,1.31025e+09
+2026-08-01,impo,2,Bienes Intermedios,2.23513e+09
+2026-08-01,impo,3,Combustibles y Lubricantes,5.27801e+08
+2026-08-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.15946e+09
+2026-08-01,impo,5,Bienes de Consumo,9.41431e+08
+2026-08-01,impo,6,Vehiculos Automotores de Pasajeros,4.23366e+08
+2026-08-01,impo,9,Resto,1.09156e+08
+2026-09-01,expo,1,PRODUCTOS PRIMARIOS,2.04245e+09
+2026-09-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),3.06774e+09
+2026-09-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.40215e+09
+2026-09-01,expo,4,COMBUSTIBLE Y ENERGIA,1.3182e+09
+2026-09-01,expo,9,CONFIDENCIAL,1.2051e+09
+2026-09-01,impo,1,Bienes de Capital,1.41295e+09
+2026-09-01,impo,2,Bienes Intermedios,2.52098e+09
+2026-09-01,impo,3,Combustibles y Lubricantes,2.05118e+08
+2026-09-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.25555e+09
+2026-09-01,impo,5,Bienes de Consumo,1.1289e+09
+2026-09-01,impo,6,Vehiculos Automotores de Pasajeros,4.50092e+08
+2026-09-01,impo,9,Resto,1.09598e+08
+2026-10-01,expo,1,PRODUCTOS PRIMARIOS,2.15003e+09
+2026-10-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.77877e+09
+2026-10-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.56238e+09
+2026-10-01,expo,4,COMBUSTIBLE Y ENERGIA,1.43623e+09
+2026-10-01,expo,9,CONFIDENCIAL,1.1905e+09
+2026-10-01,impo,1,Bienes de Capital,1.37833e+09
+2026-10-01,impo,2,Bienes Intermedios,2.41638e+09
+2026-10-01,impo,3,Combustibles y Lubricantes,1.4101e+08
+2026-10-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.15766e+09
+2026-10-01,impo,5,Bienes de Consumo,1.05933e+09
+2026-10-01,impo,6,Vehiculos Automotores de Pasajeros,4.12808e+08
+2026-10-01,impo,9,Resto,1.09093e+08
+2026-11-01,expo,1,PRODUCTOS PRIMARIOS,1.64513e+09
+2026-11-01,expo,2,MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA),2.79249e+09
+2026-11-01,expo,3,MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI),2.01638e+09
+2026-11-01,expo,4,COMBUSTIBLE Y ENERGIA,1.76259e+09
+2026-11-01,expo,9,CONFIDENCIAL,9.85271e+08
+2026-11-01,impo,1,Bienes de Capital,1.20759e+09
+2026-11-01,impo,2,Bienes Intermedios,2.04636e+09
+2026-11-01,impo,3,Combustibles y Lubricantes,1.3931e+08
+2026-11-01,impo,4,Piezas y Accesorios para Bienes de Capital,1.04743e+09
+2026-11-01,impo,5,Bienes de Consumo,9.91575e+08
+2026-11-01,impo,6,Vehiculos Automotores de Pasajeros,4.03828e+08
+2026-11-01,impo,9,Resto,1.06928e+08

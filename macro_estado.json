@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-29T17:09:17",
+ "corrida": "2026-12-29T17:11:49",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-24 = 24.5000 (536 datos)",
@@ -11,6 +11,7 @@
  "indec": {
   "ipc.m": "119 datos, último 2026-11-01 = 1.50",
   "ipc.ia": "108 datos, último 2026-11-01 = 31.90",
+  "ipc.nivel": "120 datos, último 2026-11-01 = 12980.68",
   "ipc_nucleo.m": "119 datos, último 2026-11-01 = 1.40",
   "ipc_nucleo.ia": "108 datos, último 2026-11-01 = 29.20",
   "ipc_regulados.m": "119 datos, último 2026-11-01 = 2.60",
@@ -19,25 +20,32 @@
   "ipc_estacional.ia": "108 datos, último 2026-11-01 = 27.10",
   "emae.m": "273 datos, último 2026-10-01 = -0.04",
   "emae.ia": "262 datos, último 2026-10-01 = -1.84",
+  "emae.nivel": "274 datos, último 2026-10-01 = 152.15",
   "mayoristas.m": "131 datos, último 2026-11-01 = 0.00",
   "mayoristas.ia": "120 datos, último 2026-11-01 = 27.70",
   "salarios.m": "120 datos, último 2026-10-01 = 1.57",
   "salarios.ia": "109 datos, último 2026-10-01 = 33.10",
+  "salarios.nivel": "121 datos, último 2026-10-01 = 10256.69",
   "ipi.m": "129 datos, último 2026-10-01 = 0.68",
   "ipi.ia": "118 datos, último 2026-10-01 = -2.69",
   "supermercados.m": "117 datos, último 2026-10-01 = 0.60",
   "supermercados.ia": "106 datos, último 2026-10-01 = -2.15 · ⚠️ 106 filas repetidas",
+  "supermercados.nivel": "118 datos, último 2026-10-01 = 80.30",
   "autoservicios.m": "117 datos, último 2026-10-01 = -0.71",
   "autoservicios.ia": "106 datos, último 2026-10-01 = -4.95 · ⚠️ 106 filas repetidas",
+  "autoservicios.nivel": "118 datos, último 2026-10-01 = 78.16",
   "shoppings.m": "117 datos, último 2026-10-01 = 2.58",
   "shoppings.ia": "106 datos, último 2026-10-01 = 8.24 · ⚠️ 106 filas repetidas",
+  "shoppings.nivel": "118 datos, último 2026-10-01 = 93.47",
   "icc.m": "133 datos, último 2026-11-01 = 2.10",
   "icc.ia": "121 datos, último 2026-11-01 = 30.90",
   "canasta.m": "127 datos, último 2026-11-01 = 0.40",
   "canasta.ia": "116 datos, último 2026-11-01 = 35.00",
   "desempleo.nivel": "42 datos, último 2026-07-01 = 8.30",
   "pobreza.nivel": "20 datos, último 2026-01-01 = 32.30",
-  "rubros": "420 filas, último 2026-11-01"
+  "rubros": "420 filas, último 2026-11-01",
+  "emae_sectores": "736 filas, último 2026-10-01",
+  "comercio": "564 filas, último 2026-11-01"
  },
  "calendarios": {
   "calendario_2sem2026": "ok (58979 bytes)",
@@ -68,304 +76,5 @@
   ],
   "hoja_usada": "ITCRM y bilaterales",
   "itcrm": "10954 datos, último 2026-12-28 = 81.53"
- },
- "exploracion_comercio": {
-  "expo_suma": {
-   "status": 206,
-   "rango": "0-4/1919",
-   "datos": [
-    {
-     "Periodo": "202610",
-     "rubro_cod": "1",
-     "sum": 2150032740.62
-    },
-    {
-     "Periodo": "202610",
-     "rubro_cod": "2",
-     "sum": 2778767255.21
-    },
-    {
-     "Periodo": "202610",
-     "rubro_cod": "3",
-     "sum": 2562376583.64
-    },
-    {
-     "Periodo": "202610",
-     "rubro_cod": "4",
-     "sum": 1436225265.88
-    },
-    {
-     "Periodo": "202610",
-     "rubro_cod": "9",
-     "sum": 1190502755.55
-    }
-   ]
-  },
-  "impo_suma": {
-   "status": 206,
-   "rango": "0-6/1023",
-   "datos": [
-    {
-     "Periodo": "202610",
-     "uso_economico_cod": "1",
-     "sum": 1378329522.8
-    },
-    {
-     "Periodo": "202610",
-     "uso_economico_cod": "2",
-     "sum": 2416381025.26
-    },
-    {
-     "Periodo": "202610",
-     "uso_economico_cod": "3",
-     "sum": 141009744.01
-    },
-    {
-     "Periodo": "202610",
-     "uso_economico_cod": "4",
-     "sum": 1157658373.75
-    },
-    {
-     "Periodo": "202610",
-     "uso_economico_cod": "5",
-     "sum": 1059332069.47
-    },
-    {
-     "Periodo": "202610",
-     "uso_economico_cod": "6",
-     "sum": 412807885.46
-    },
-    {
-     "Periodo": "202610",
-     "uso_economico_cod": "9",
-     "sum": 109093068.08
-    }
-   ]
-  },
-  "expo_filas_mes": {
-   "status": 206,
-   "rango": "0-4/1919",
-   "datos": [
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "rubro_cod": "1",
-     "subrubro_cod": "101",
-     "pais_cod": "AE",
-     "valor_FOB": 633400.0,
-     "valor_FOB_null": null,
-     "Peso_Neto": 22700.0,
-     "Peso_Neto_null": null
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "rubro_cod": "1",
-     "subrubro_cod": "101",
-     "pais_cod": "AU",
-     "valor_FOB": null,
-     "valor_FOB_null": "s",
-     "Peso_Neto": null,
-     "Peso_Neto_null": "s"
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "rubro_cod": "1",
-     "subrubro_cod": "101",
-     "pais_cod": "BR",
-     "valor_FOB": null,
-     "valor_FOB_null": "s",
-     "Peso_Neto": null,
-     "Peso_Neto_null": "s"
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "rubro_cod": "1",
-     "subrubro_cod": "101",
-     "pais_cod": "CL",
-     "valor_FOB": 64600.0,
-     "valor_FOB_null": null,
-     "Peso_Neto": 5318.0,
-     "Peso_Neto_null": null
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "rubro_cod": "1",
-     "subrubro_cod": "101",
-     "pais_cod": "CN",
-     "valor_FOB": null,
-     "valor_FOB_null": "s",
-     "Peso_Neto": null,
-     "Peso_Neto_null": "s"
-    }
-   ]
-  },
-  "impo_filas_mes": {
-   "status": 206,
-   "rango": "0-4/1023",
-   "datos": [
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "uso_economico_cod": "1",
-     "gce_cod": "410",
-     "pais_cod": "AE",
-     "valor_CIF": 40351584.88,
-     "valor_CIF_null": null,
-     "peso_neto": 672026.01,
-     "peso_neto_null": null
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "uso_economico_cod": "1",
-     "gce_cod": "410",
-     "pais_cod": "AR",
-     "valor_CIF": 598370.75,
-     "valor_CIF_null": null,
-     "peso_neto": 42893.51,
-     "peso_neto_null": null
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "uso_economico_cod": "1",
-     "gce_cod": "410",
-     "pais_cod": "AT",
-     "valor_CIF": 2419770.52,
-     "valor_CIF_null": null,
-     "peso_neto": 58971.422,
-     "peso_neto_null": null
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "uso_economico_cod": "1",
-     "gce_cod": "410",
-     "pais_cod": "AU",
-     "valor_CIF": 1622144.32,
-     "valor_CIF_null": null,
-     "peso_neto": 16096.71,
-     "peso_neto_null": null
-    },
-    {
-     "Anio": 2026,
-     "Mes": 10,
-     "Periodo": "202610",
-     "uso_economico_cod": "1",
-     "gce_cod": "410",
-     "pais_cod": "AW",
-     "valor_CIF": 13310.47,
-     "valor_CIF_null": null,
-     "peso_neto": 15.62,
-     "peso_neto_null": null
-    }
-   ]
-  },
-  "nomenclaturas": {
-   "status": 200,
-   "rango": "0-14/15",
-   "datos": [
-    {
-     "nombre_columna": "rubro_cod",
-     "codigo": "X",
-     "codigo_descripcion": "DESCONOCIDO"
-    },
-    {
-     "nombre_columna": "rubro_cod",
-     "codigo": "Z",
-     "codigo_descripcion": "NO SE PUEDE ASIGNAR"
-    },
-    {
-     "nombre_columna": "rubro_cod",
-     "codigo": "1",
-     "codigo_descripcion": "PRODUCTOS PRIMARIOS"
-    },
-    {
-     "nombre_columna": "rubro_cod",
-     "codigo": "2",
-     "codigo_descripcion": "MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA)"
-    },
-    {
-     "nombre_columna": "rubro_cod",
-     "codigo": "3",
-     "codigo_descripcion": "MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI)"
-    },
-    {
-     "nombre_columna": "rubro_cod",
-     "codigo": "4",
-     "codigo_descripcion": "COMBUSTIBLE Y ENERGIA"
-    },
-    {
-     "nombre_columna": "rubro_cod",
-     "codigo": "9",
-     "codigo_descripcion": "CONFIDENCIAL"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "X",
-     "codigo_descripcion": "DESCONOCIDO"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "1",
-     "codigo_descripcion": "Bienes de Capital"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "2",
-     "codigo_descripcion": "Bienes Intermedios"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "3",
-     "codigo_descripcion": "Combustibles y Lubricantes"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "4",
-     "codigo_descripcion": "Piezas y Accesorios para Bienes de Capital"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "5",
-     "codigo_descripcion": "Bienes de Consumo"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "6",
-     "codigo_descripcion": "Vehiculos Automotores de Pasajeros"
-    },
-    {
-     "nombre_columna": "uso_economico_cod",
-     "codigo": "9",
-     "codigo_descripcion": "Resto"
-    }
-   ]
-  },
-  "emae_sect_tipos": {
-   "status": 200,
-   "rango": "0-1/2",
-   "datos": [
-    {
-     "tipo_de_indicador": "Variación porcentual interanual"
-    },
-    {
-     "tipo_de_indicador": "Índice base 2004=100"
-    }
-   ]
-  }
  }
 }
