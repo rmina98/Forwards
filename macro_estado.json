@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-29T16:06:43",
+ "corrida": "2026-12-29T16:10:21",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-24 = 24.5000 (536 datos)",
@@ -9,23 +9,36 @@
   "inflacion_mensual": "último 2026-11-30 = 1.5000 (35 datos)"
  },
  "indec": {
-  "ipc_nacional": "ok (3000 filas de muestra)",
-  "estimador-mensual-de-actividad-economica-nivel-general": "ok (1644 filas de muestra)",
-  "estimador-mensual-de-actividad-economica-sectores": "ok (3000 filas de muestra)",
-  "sipm_precios_mayoristas": "ok (3000 filas de muestra)",
-  "indice_salarios": "ok (3000 filas de muestra)",
-  "ipi_manufacturero": "ok (3000 filas de muestra)",
-  "encuesta_supermercados": "ok (3000 filas de muestra)",
-  "encuesta_autoservicios": "ok (3000 filas de muestra)",
-  "centros_compras": "ok (3000 filas de muestra)",
-  "mercado_trabajo_eph": "ok (42 filas de muestra)",
-  "pobreza_eph": "ok (20 filas de muestra)",
-  "icc_precios_construccion": "ok (3000 filas de muestra)",
-  "valorizacion_canastas_cba_cbt": "ok (1664 filas de muestra)"
+  "ipc.m": "119 datos, último 2026-11-01 = 1.50",
+  "ipc.ia": "108 datos, último 2026-11-01 = 31.90",
+  "ipc_nucleo.m": "119 datos, último 2026-11-01 = 1.40",
+  "ipc_nucleo.ia": "108 datos, último 2026-11-01 = 29.20",
+  "emae.m": "273 datos, último 2026-10-01 = -0.04",
+  "emae.ia": "262 datos, último 2026-10-01 = -1.84",
+  "mayoristas.m": "131 datos, último 2026-11-01 = 0.00",
+  "mayoristas.ia": "120 datos, último 2026-11-01 = 27.70",
+  "salarios.m": "120 datos, último 2026-10-01 = 1.57",
+  "salarios.ia": "109 datos, último 2026-10-01 = 33.10",
+  "ipi.m": "129 datos, último 2026-10-01 = 0.68",
+  "ipi.ia": "118 datos, último 2026-10-01 = -2.69",
+  "supermercados.m": "117 datos, último 2026-10-01 = 0.60",
+  "supermercados.ia": "106 datos, último 2026-10-01 = -2.15 · ⚠️ 106 filas repetidas",
+  "autoservicios.m": "117 datos, último 2026-10-01 = -0.71",
+  "autoservicios.ia": "106 datos, último 2026-10-01 = -4.95 · ⚠️ 106 filas repetidas",
+  "shoppings.m": "117 datos, último 2026-10-01 = 2.58",
+  "shoppings.ia": "106 datos, último 2026-10-01 = 8.24 · ⚠️ 106 filas repetidas",
+  "icc.m": "133 datos, último 2026-11-01 = 2.10",
+  "icc.ia": "121 datos, último 2026-11-01 = 30.90",
+  "canasta.m": "127 datos, último 2026-11-01 = 0.40",
+  "canasta.ia": "116 datos, último 2026-11-01 = 35.00",
+  "desempleo.nivel": "42 datos, último 2026-07-01 = 8.30",
+  "pobreza.nivel": "20 datos, último 2026-01-01 = 32.30"
  },
  "calendarios": {
   "calendario_2sem2026": "ok (58979 bytes)",
-  "calendario_1sem2027": "ok (51752 bytes)"
+  "calendario_1sem2026": "ok (56316 bytes)",
+  "calendario_1sem2027": "ok (51752 bytes)",
+  "informes": 542
  },
  "token_indec": "cargado"
 }
