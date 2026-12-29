@@ -82,12 +82,12 @@ venc_hd = hd.set_index("ticker").vencimiento
 # Dos niveles: área (Renta fija, Macro, ...) → sección. Solo se calcula la sección elegida.
 AREAS = {
     "Renta fija": ["Monitor", "Forwards", "Curvas", "Break-even", "Swap", "Opción duales", "Canje MEP/Cable"],
-    "Macro": ["Calendario", "Inflación", "Dólar"],
+    "Macro": ["Calendario", "Inflación", "Dólar", "Actividad"],
 }
 ICONOS_AREA = {"Renta fija": "📈", "Macro": "🌎"}
-ICONOS_SECCION = {"Calendario": "📅", "Inflación": "🔥", "Dólar": "💵", "Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
+ICONOS_SECCION = {"Calendario": "📅", "Inflación": "🔥", "Dólar": "💵", "Actividad": "🏭", "Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
                   "Opción duales": "🎯", "Canje MEP/Cable": "💱"}
-TITULOS = {"Calendario": "Calendario y datos del INDEC", "Inflación": "Inflación", "Dólar": "Dólar, reservas y tipo de cambio real", "Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
+TITULOS = {"Calendario": "Calendario y datos del INDEC", "Inflación": "Inflación", "Dólar": "Dólar, reservas y tipo de cambio real", "Actividad": "Actividad, salarios, consumo y sector externo", "Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
            "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
            "Monitor": "Monitor de pesos", "Break-even": "Break-evens", "Swap": "Swap entre bonos"}
 
@@ -138,6 +138,8 @@ if area == "Macro":  # no necesita precios de 1816: se dibuja y termina acá
         vm.vista_inflacion()
     elif seccion == "Dólar":
         vm.vista_dolar()
+    elif seccion == "Actividad":
+        vm.vista_actividad()
     st.stop()
 
 # Barra de parámetros: estado de precios a la izquierda, controles a la derecha

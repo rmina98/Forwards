@@ -683,3 +683,168 @@ def vista_dolar():
         st.plotly_chart(fig, width="stretch", key="dolar_itcrm")
         st.caption("Índice base 17-12-2015 = 100 (BCRA). Más alto = peso más depreciado en términos reales "
                    "(más competitivo); más bajo = peso más apreciado.")
+
+
+# ================================================================ ACTIVIDAD
+@st.cache_data(show_spinner=False)
+def _datos_actividad(m1: float, m2: float, m3: float):
+    return dm.leer_indec(), dm.leer_csv_fechas(dm.ARCHIVO_EMAE_SECTORES), dm.leer_csv_fechas(dm.ARCHIVO_COMERCIO)
+
+
+SECTOR_CORTO = {"A": "Agro", "B": "Pesca", "C": "Minería", "D": "Industria", "E": "Electricidad, gas y agua",
+                "F": "Construcción", "G": "Comercio", "H": "Hoteles y restaurantes", "I": "Transporte y comunic.",
+                "J": "Finanzas", "K": "Inmobiliarias y empresariales", "L": "Administración pública",
+                "M": "Enseñanza", "N": "Salud", "O": "Otros servicios", "T_S": "Impuestos netos de subsidios"}
+
+
+def _base100(s: pd.Series) -> pd.Series:
+    return s / float(s.iloc[0]) * 100 if len(s) else s
+
+
+def vista_actividad():
+    st.markdown(CSS, unsafe_allow_html=True)
+    ind, sect, com = _datos_actividad(_mtime(dm.ARCHIVO_INDEC), _mtime(dm.ARCHIVO_EMAE_SECTORES),
+                                      _mtime(dm.ARCHIVO_COMERCIO))
+    if ind.empty or _serie(ind, "emae", "nivel").empty:
+        st.warning("Todavía no están los datos del INDEC: los baja el robot 'Datos macro' de GitHub.")
+        return
+    anios = int(st.session_state.get("act_periodo", "2 años").split()[0])
+
+    emae_n, emae_m, emae_ia = (_serie(ind, "emae", k) for k in ("nivel", "m", "ia"))
+    sal_n, ipc_n = _serie(ind, "salarios", "nivel"), _serie(ind, "ipc", "nivel")
+    real = (sal_n / ipc_n.reindex(sal_n.index)).dropna()
+    real_ia = (real / real.shift(12) - 1).dropna() * 100
+    real_m = (real / real.shift(1) - 1).dropna() * 100
+    u = emae_n.index[-1]
+    desde = date(u.year - anios, u.month, 1)
+
+    # ---- Tarjetas
+    cajas = [_caja(f"EMAE {_periodo_txt(u, 'emae')}", _pct(emae_m.iloc[-1], signo=True),
+                   f"mensual desest. · interanual {_pct(emae_ia.iloc[-1], signo=True)}",
+                   VERDE if emae_m.iloc[-1] > 0.05 else ROJO if emae_m.iloc[-1] < -0.05 else "inherit")]
+    if len(real_m):
+        cajas.append(_caja(f"Salario real {_periodo_txt(real.index[-1], 'salarios')}", _pct(real_m.iloc[-1], signo=True),
+                           f"mensual · interanual {_pct(real_ia.iloc[-1], signo=True)}",
+                           VERDE if real_m.iloc[-1] > 0 else ROJO))
+    for clave, nombre in (("supermercados", "Supermercados"), ("autoservicios", "Mayoristas"), ("shoppings", "Shoppings")):
+        m_, ia_ = _serie(ind, clave, "m"), _serie(ind, clave, "ia")
+        if len(m_):
+            cajas.append(_caja(f"{nombre} {_periodo_txt(m_.index[-1], clave)}", _pct(m_.iloc[-1], signo=True),
+                               f"mensual desest. · interanual {_pct(ia_.iloc[-1], signo=True)}",
+                               VERDE if m_.iloc[-1] > 0.05 else ROJO if m_.iloc[-1] < -0.05 else "inherit"))
+    if not com.empty:
+        tot = com.groupby(["periodo", "flujo"]).valor.sum().unstack()
+        ult = tot.index[-1]
+        saldo = (tot.expo - tot.impo) / 1e6
+        acum = saldo[[p.year == ult.year for p in saldo.index]].sum()
+        cajas.append(_caja(f"Balanza comercial {_periodo_txt(ult, 'ipc')}", f"US$ {_num(saldo.iloc[-1])} M",
+                           f"acumulado {ult.year}: US$ {_num(acum)} M", VERDE if saldo.iloc[-1] > 0 else ROJO))
+    cols = st.columns(len(cajas))
+    for c, h in zip(cols, cajas):
+        c.markdown(h, unsafe_allow_html=True)
+
+    # ---- EMAE
+    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+    c2.selectbox("Período", ["1 año", "2 años", "3 años"], index=1, key="act_periodo", label_visibility="collapsed")
+    c1.markdown("#### Actividad (EMAE)")
+    n = emae_n[emae_n.index >= desde]
+    ia = emae_ia[emae_ia.index >= desde]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=list(ia.index), y=ia.values, name="Interanual (original)", yaxis="y2",
+                         marker_color=[VERDE if x >= 0 else ROJO for x in ia.values], opacity=0.35,
+                         hovertemplate="%{y:+.1f}%"))
+    fig.add_trace(go.Scatter(x=list(n.index), y=n.values, name="Nivel desestacionalizado", mode="lines+markers",
+                             line=dict(color=AZUL, width=2.5), marker=dict(size=4), hovertemplate="%{y:.1f}"))
+    fig.update_layout(height=360, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                      legend=dict(orientation="h", y=1.1, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                      yaxis=dict(gridcolor="rgba(128,128,128,.18)", title=None),
+                      yaxis2=dict(overlaying="y", side="right", ticksuffix="%", showgrid=False, zeroline=True,
+                                  tickformat=".0f"))
+    _meses_es(fig, list(n.index), cada=2 if anios == 1 else 3 if anios == 2 else 6)
+    st.plotly_chart(fig, width="stretch", key="act_emae")
+    st.caption("Línea: índice desestacionalizado (base 2004 = 100). Barras: variación interanual de la serie original.")
+
+    # ---- Sectores
+    if not sect.empty:
+        us = sect.periodo.max()
+        d = sect[(sect.periodo == us) & ~sect.codigo.isin(["B", "T_S"])].copy()  # sin pesca ni impuestos
+        d["nombre"] = [SECTOR_CORTO.get(c, x) for c, x in zip(d.codigo, d.descripcion)]
+        d = d.sort_values("valor")
+        st.markdown(f"#### Sectores en {_periodo_txt(us, 'emae')} (interanual)")
+        fig = go.Figure(go.Bar(x=d.valor, y=d.nombre, orientation="h",
+                               marker_color=[VERDE if x >= 0 else ROJO for x in d.valor],
+                               text=[_pct(x, signo=True) for x in d.valor], textposition="outside",
+                               hovertemplate="%{y}: %{x:+.1f}%<extra></extra>"))
+        fig.update_layout(height=400, margin=dict(l=0, r=40, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                          xaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", zeroline=True))
+        st.plotly_chart(fig, width="stretch", key="act_sectores")
+        st.caption("Variación interanual de cada sector del EMAE (serie original). Sin pesca (muy chica y volátil) "
+                   "ni impuestos netos de subsidios.")
+
+    # ---- Salario real y consumo
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("#### Salario real")
+        r = _base100(real[real.index >= desde])
+        fig = go.Figure(go.Scatter(x=list(r.index), y=r.values, mode="lines+markers", line=dict(color=AZUL, width=2.5),
+                                   marker=dict(size=4), hovertemplate="%{y:.1f}<extra></extra>"))
+        fig.add_hline(y=100, line=dict(color="#888", dash="dot"))
+        fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                          yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
+        _meses_es(fig, list(r.index), cada=3 if anios <= 2 else 6)
+        st.plotly_chart(fig, width="stretch", key="act_salario")
+        if len(r):
+            st.caption(f"Índice de salarios (nivel general) dividido por el IPC, base {_periodo_txt(r.index[0], 'ipc')} "
+                       f"= 100. Hoy: {_num(r.iloc[-1], 1)}.")
+    with c2:
+        st.markdown("#### Consumo")
+        fig = go.Figure()
+        ref = None
+        for clave, nombre, color in (("supermercados", "Supermercados", AZUL), ("autoservicios", "Mayoristas", CORAL),
+                                     ("shoppings", "Shoppings", "#1D9E75")):
+            s = _base100(_serie(ind, clave, "nivel").loc[lambda x: x.index >= desde])
+            ref = ref or (s.index[0] if len(s) else None)
+            fig.add_trace(go.Scatter(x=list(s.index), y=s.values, name=nombre, mode="lines",
+                                     line=dict(color=color, width=2), hovertemplate="%{y:.1f}"))
+        fig.add_hline(y=100, line=dict(color="#888", dash="dot"))
+        fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                          hovermode="x unified", legend=dict(orientation="h", y=1.12, x=0),
+                          yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
+        _meses_es(fig, [p for p in emae_n.index if p >= desde], cada=3 if anios <= 2 else 6)
+        st.plotly_chart(fig, width="stretch", key="act_consumo")
+        if ref:
+            st.caption(f"Ventas a precios constantes, desestacionalizadas, base {_periodo_txt(ref, 'ipc')} = 100.")
+
+    # ---- Sector externo
+    if not com.empty:
+        c1, c2 = st.columns([4, 2], vertical_alignment="bottom")
+        c1.markdown("#### Sector externo")
+        vista = c2.selectbox("Ver", ["Exportaciones, importaciones y saldo", "Exportaciones por rubro",
+                                     "Importaciones por uso"], key="act_ext", label_visibility="collapsed")
+        cm = com[com.periodo >= desde]
+        fig = go.Figure()
+        if vista.startswith("Exportaciones,"):
+            t = cm.groupby(["periodo", "flujo"]).valor.sum().unstack() / 1e6
+            fig.add_trace(go.Bar(x=list(t.index), y=t.expo, name="Exportaciones", marker_color=AZUL,
+                                 hovertemplate="US$ %{y:,.0f} M"))
+            fig.add_trace(go.Bar(x=list(t.index), y=t.impo, name="Importaciones", marker_color=CORAL,
+                                 hovertemplate="US$ %{y:,.0f} M"))
+            fig.add_trace(go.Scatter(x=list(t.index), y=t.expo - t.impo, name="Saldo", mode="lines+markers",
+                                     line=dict(color="#222", width=2), hovertemplate="US$ %{y:,.0f} M"))
+            fig.update_layout(barmode="group")
+        else:
+            flujo = "expo" if vista.startswith("Exportaciones") else "impo"
+            d = cm[cm.flujo == flujo]
+            for desc, g in d.groupby("descripcion"):
+                g = g.groupby("periodo").valor.sum() / 1e6
+                fig.add_trace(go.Bar(x=list(g.index), y=g.values, name=desc.capitalize()[:40],
+                                     hovertemplate="US$ %{y:,.0f} M"))
+            fig.update_layout(barmode="stack")
+        fig.update_layout(height=380, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                          legend=dict(orientation="h", y=1.15, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                          yaxis=dict(ticksuffix=" M", tickformat=",.0f", gridcolor="rgba(128,128,128,.18)"))
+        _meses_es(fig, sorted(set(cm.periodo)), cada=2 if anios == 1 else 3 if anios == 2 else 6)
+        st.plotly_chart(fig, width="stretch", key="act_externo")
+        st.caption("Millones de US$ por mes: exportaciones FOB e importaciones CIF de bienes (INDEC). Son las "
+                   "sumas de la base del INDEC por país y producto; pueden diferir levemente del informe ICA por "
+                   "los datos bajo secreto estadístico.")
