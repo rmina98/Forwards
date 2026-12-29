@@ -91,6 +91,14 @@ def main():
         df_indec = dm.descargar_indec(estado=estado["indec"])
         if len(df_indec):
             df_indec.to_csv(dm.ARCHIVO_INDEC, index=False, float_format="%.6g")
+        try:
+            rub = dm.descargar_rubros(date.today().year - 2)
+            rub.to_csv(dm.ARCHIVO_RUBROS, index=False, float_format="%.6g")
+            estado["indec"]["rubros"] = f"{len(rub)} filas, último {rub.periodo.max()}"
+        except Exception as e:
+            estado["indec"]["rubros"] = f"error: {e}"
+    estado["rem"] = {}
+    dm.bajar_rem(estado["rem"])
     if a.explorar or os.environ.get("EXPLORAR") == "1":
         muestra_indec(estado)
     (dm.CARPETA / "macro_estado.json").write_text(json.dumps(estado, ensure_ascii=False, indent=1))

@@ -155,6 +155,12 @@ INDICADORES_INDEC = {
     "ipc_nucleo": dict(nombre="Inflación núcleo", tabla="ipc_nacional", bueno="baja",
                        base={"region": "Nacional", "descripcion": "Núcleo"},
                        medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "ipc_regulados": dict(nombre="Inflación regulados", tabla="ipc_nacional", bueno="baja", solo_datos=True,
+                          base={"region": "Nacional", "descripcion": "Regulados"},
+                          medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "ipc_estacional": dict(nombre="Inflación estacionales", tabla="ipc_nacional", bueno="baja", solo_datos=True,
+                           base={"region": "Nacional", "descripcion": "Estacional"},
+                           medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
     "emae": dict(nombre="Actividad (EMAE)", tabla="estimador-mensual-de-actividad-economica-nivel-general",
                  bueno="sube", base={},
                  medidas={"m": {"tipo_de_indicador_descripcion": "Var % mensual serie desestacionalizada"},
@@ -346,3 +352,66 @@ def leer_calendario(archivo: Path = ARCHIVO_CALENDARIO) -> pd.DataFrame:
     df = pd.read_csv(archivo, parse_dates=["fecha"], keep_default_na=False)
     df["fecha"] = df["fecha"].dt.date
     return df
+
+
+# ---------------------------------------------------------------- IPC por rubro (12 divisiones)
+ARCHIVO_RUBROS = CARPETA / "indec_rubros.csv"
+
+
+def descargar_rubros(desde_anio: int, token: str | None = None) -> pd.DataFrame:
+    """Variación mensual e incidencia de cada división del IPC nacional (desde un año)."""
+    df = indec("ipc_nacional", token=token, order="periodo", region="eq.Nacional", nivel="eq.División",
+               tipo_de_indicador="in.(v_m,Incidencia_m)", anio=f"gte.{desde_anio}")
+    df["periodo"] = df["periodo"].map(_periodo_a_fecha)
+    df["valor"] = pd.to_numeric(df["valor"], errors="coerce")
+    t = df.pivot_table(index=["periodo", "codigo", "descripcion"], columns="tipo_de_indicador",
+                       values="valor", aggfunc="first").reset_index()
+    return t.rename(columns={"v_m": "var_m", "Incidencia_m": "incidencia"})
+
+
+def leer_rubros(archivo: Path = ARCHIVO_RUBROS) -> pd.DataFrame:
+    if not archivo.exists():
+        return pd.DataFrame(columns=["periodo", "codigo", "descripcion", "var_m", "incidencia"])
+    df = pd.read_csv(archivo, parse_dates=["periodo"], dtype={"codigo": str})
+    df["periodo"] = df["periodo"].dt.date
+    return df
+
+
+# ---------------------------------------------------------------- REM del BCRA (tablas del mes e histórico)
+URL_REM = "https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/informes"
+ARCHIVO_REM_HISTORICO = CARPETA / "rem_historico.xlsx"
+
+
+def bajar_rem(estado: dict, hoy: date | None = None):
+    """Baja el histórico del REM y la última tabla mensual (si es más nueva que la del repo)."""
+    hoy = hoy or date.today()
+    cab = {"User-Agent": "Mozilla/5.0"}
+    try:
+        r = requests.get(f"{URL_REM}/relevamiento-expectativas-mercado-historico.xlsx", headers=cab, timeout=90)
+        r.raise_for_status()
+        ARCHIVO_REM_HISTORICO.write_bytes(r.content)
+        estado["historico"] = f"ok ({len(r.content)} bytes)"
+    except Exception as e:
+        estado["historico"] = f"error: {e}"
+    # Tabla mensual: el REM de un mes se publica a principios del siguiente
+    existentes = sorted(CARPETA.glob("relevamiento-expectativas-mercado-tablas-*.xlsx"))
+    for k in (1, 2):
+        y, m = hoy.year, hoy.month - k
+        if m <= 0:
+            y, m = y - 1, m + 12
+        nombre = f"relevamiento-expectativas-mercado-tablas-{y}-{m:02d}.xlsx"
+        if existentes and existentes[-1].name >= nombre:
+            estado["tablas"] = f"ya está la última ({existentes[-1].name})"
+            break
+        try:
+            r = requests.get(f"{URL_REM}/{nombre}", headers=cab, timeout=90)
+            if r.status_code == 404:
+                continue
+            r.raise_for_status()
+            (CARPETA / nombre).write_bytes(r.content)
+            for viejo in existentes:  # deja solo la más nueva
+                viejo.unlink()
+            estado["tablas"] = f"bajada {nombre}"
+            break
+        except Exception as e:
+            estado["tablas"] = f"error {nombre}: {e}"
