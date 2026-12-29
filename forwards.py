@@ -886,8 +886,9 @@ def zdm_tabla(precios: pd.Series, letam: pd.DataFrame, fecha_op: date, tamar: pd
 
 
 # ================================================================ INFLACIÓN ESPERADA (REM) Y CER NOMINAL
-def load_rem_inflacion(path: Path | None = None, top10: bool = False) -> tuple[pd.Series, dict, tuple | None]:
-    """IPC nivel general del REM (mediana). top10=True usa la hoja 'Resultados TOP 10'.
+def load_rem_inflacion(path: Path | None = None, top10: bool = False,
+                       bloque: str = "nivel general") -> tuple[pd.Series, dict, tuple | None]:
+    """IPC del REM (mediana); bloque='núcleo' para la inflación núcleo. top10=True usa la hoja 'Resultados TOP 10'.
     Devuelve (Series Period[M] → var. mensual, {año: var. i.a. a diciembre},
     (Period del fin de 'próx. 12 meses', var. i.a.) o None)."""
     path = path or archivo_rem()
@@ -906,7 +907,7 @@ def load_rem_inflacion(path: Path | None = None, top10: bool = False) -> tuple[p
     filas = list(ws.iter_rows(values_only=True))
     wb.close()
     i0 = next(i for i, r in enumerate(filas)
-              if any(isinstance(c, str) and "nivel general" in c.lower() for c in r))
+              if any(isinstance(c, str) and "precios minoristas" in c.lower() and bloque in c.lower() for c in r))
     enc = filas[i0 + 1]
     col_per = next(j for j, c in enumerate(enc) if isinstance(c, str) and c.strip().lower() == "período")
     col_ref = col_per + 1

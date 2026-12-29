@@ -82,12 +82,12 @@ venc_hd = hd.set_index("ticker").vencimiento
 # Dos niveles: área (Renta fija, Macro, ...) → sección. Solo se calcula la sección elegida.
 AREAS = {
     "Renta fija": ["Monitor", "Forwards", "Curvas", "Break-even", "Swap", "Opción duales", "Canje MEP/Cable"],
-    "Macro": [],
+    "Macro": ["Calendario"],
 }
 ICONOS_AREA = {"Renta fija": "📈", "Macro": "🌎"}
-ICONOS_SECCION = {"Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
+ICONOS_SECCION = {"Calendario": "📅", "Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
                   "Opción duales": "🎯", "Canje MEP/Cable": "💱"}
-TITULOS = {"Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
+TITULOS = {"Calendario": "Calendario y datos del INDEC", "Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
            "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
            "Monitor": "Monitor de pesos", "Break-even": "Break-evens", "Swap": "Swap entre bonos"}
 
@@ -126,14 +126,15 @@ def selector(etiqueta: str, opciones: list, clave: str, por_defecto=None, iconos
 
 area = selector("Área", list(AREAS), "area", iconos=ICONOS_AREA, en_url=True, label_visibility="collapsed")
 
-if not AREAS[area]:
-    st.title(f"{ICONOS_AREA[area]} {area}")
-    st.info("Próximamente. Acá van a ir las secciones de macro (inflación, actividad, reservas, tipo de "
-            "cambio, ...).")
-    st.stop()
+seccion = selector("Sección", AREAS[area], "seccion" if area == "Renta fija" else f"seccion_{area}",
+                   iconos=ICONOS_SECCION, en_url=True, label_visibility="collapsed")
 
-seccion = selector("Sección", AREAS[area], "seccion", iconos=ICONOS_SECCION, en_url=True,
-                   label_visibility="collapsed")
+if area == "Macro":  # no necesita precios de 1816: se dibuja y termina acá
+    import vistas_macro as vm
+    st.subheader(f"{ICONOS_SECCION[seccion]} {TITULOS[seccion]}")
+    if seccion == "Calendario":
+        vm.vista_calendario()
+    st.stop()
 
 # Barra de parámetros: estado de precios a la izquierda, controles a la derecha
 c_estado, c_tipo, c_plazo, c_precios = st.columns([4, 1.6, 1.3, 1.3], vertical_alignment="bottom")
