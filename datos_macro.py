@@ -154,7 +154,8 @@ def indec(tabla: str, token: str | None = None, max_filas: int | None = None, **
 INDICADORES_INDEC = {
     "ipc": dict(nombre="Inflación (IPC)", tabla="ipc_nacional", bueno="baja",
                 base={"region": "Nacional", "descripcion": "Nivel General"},
-                medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+                medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"},
+                         "nivel": {"tipo_de_indicador": "Indice"}}),
     "ipc_nucleo": dict(nombre="Inflación núcleo", tabla="ipc_nacional", bueno="baja",
                        base={"region": "Nacional", "descripcion": "Núcleo"},
                        medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
@@ -167,13 +168,15 @@ INDICADORES_INDEC = {
     "emae": dict(nombre="Actividad (EMAE)", tabla="estimador-mensual-de-actividad-economica-nivel-general",
                  bueno="sube", base={},
                  medidas={"m": {"tipo_de_indicador_descripcion": "Var % mensual serie desestacionalizada"},
-                          "ia": {"tipo_de_indicador_descripcion": "Var % interanual serie original"}}),
+                          "ia": {"tipo_de_indicador_descripcion": "Var % interanual serie original"},
+                          "nivel": {"tipo_de_indicador_descripcion": "Índice serie desestacionalizada"}}),
     "mayoristas": dict(nombre="Precios mayoristas (IPIM)", tabla="sipm_precios_mayoristas", bueno="baja",
                        base={"indicador": "IPIM", "nivel": "Nivel general"},
                        medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
     "salarios": dict(nombre="Salarios", tabla="indice_salarios", bueno="sube",
                      base={"descripcion": "Nivel general"},
-                     medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+                     medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"},
+                              "nivel": {"tipo_de_indicador": "Indice"}}),
     "ipi": dict(nombre="Industria (IPI manufacturero)", tabla="ipi_manufacturero", bueno="sube",
                 base={"descripcion": "IPI Manufacturero - Nivel general"},
                 medidas={"m": {"serie": "Serie desestacionalizada", "tipo_de_indicador": "Variación intermensual"},
@@ -184,20 +187,23 @@ INDICADORES_INDEC = {
                                 "tipo_de_precios": "Precios Constantes"},
                           medidas={"m": {"serie": "Desestacionalizada",
                                          "tipo_de_indicador": "Variación porcentual intermensual"},
-                                   "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"}}),
+                                   "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"},
+                                   "nivel": {"serie": "Desestacionalizada", "tipo_de_indicador": "Índice"}}),
     "autoservicios": dict(nombre="Ventas en mayoristas", tabla="encuesta_autoservicios", bueno="sube",
                           base={"area_geografica_nom": "Total del país", "grupo_de_articulos": "Todos",
                                 "canal_de_venta": "Todos", "medio_de_pago": "Todos",
                                 "tipo_de_precios": "Precios Constantes"},
                           medidas={"m": {"serie": "Desestacionalizada",
                                          "tipo_de_indicador": "Variación porcentual intermensual"},
-                                   "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"}}),
+                                   "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"},
+                                   "nivel": {"serie": "Desestacionalizada", "tipo_de_indicador": "Índice"}}),
     "shoppings": dict(nombre="Ventas en shoppings", tabla="centros_compras", bueno="sube",
                       base={"area_geografica_nom": "Total del país", "rubro": "Todos",
                             "tipo_de_precios": "Precios Constantes"},
                       medidas={"m": {"serie": "Desestacionalizada",
                                      "tipo_de_indicador": "Variación porcentual intermensual"},
-                               "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"}}),
+                               "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"},
+                                   "nivel": {"serie": "Desestacionalizada", "tipo_de_indicador": "Índice"}}),
     "icc": dict(nombre="Costo de la construcción (ICC)", tabla="icc_precios_construccion", bueno="baja",
                 base={"descripcion": "Nivel general"},
                 medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
@@ -514,3 +520,43 @@ def leer_itcrm(archivo: Path = ARCHIVO_ITCRM) -> pd.Series:
         return pd.Series(dtype=float)
     df = pd.read_csv(archivo, parse_dates=["fecha"])
     return pd.Series(df["itcrm"].to_numpy(), index=df["fecha"].dt.date).sort_index()
+
+
+# ---------------------------------------------------------------- EMAE por sector y comercio exterior
+ARCHIVO_EMAE_SECTORES = CARPETA / "indec_emae_sectores.csv"
+ARCHIVO_COMERCIO = CARPETA / "indec_comercio.csv"
+
+
+def descargar_emae_sectores(desde_anio: int, token: str | None = None) -> pd.DataFrame:
+    df = indec("estimador-mensual-de-actividad-economica-sectores", token=token, order="periodo",
+               tipo_de_indicador="eq.Variación porcentual interanual", anio=f"gte.{desde_anio}")
+    df["periodo"] = df["periodo"].map(_periodo_a_fecha)
+    df["valor"] = pd.to_numeric(df["valor"], errors="coerce")
+    return df[["periodo", "codigo", "descripcion", "valor"]].dropna()
+
+
+def descargar_comercio(desde_anio: int, token: str | None = None) -> pd.DataFrame:
+    """Totales mensuales (US$) de exportaciones por gran rubro (FOB) e importaciones por uso económico
+    (CIF), sumados en la API (las filas con secreto estadístico 's' no suman)."""
+    nom = indec("comercio_exterior_nomenclaturas", token=token,
+                nombre_columna="in.(rubro_cod,uso_economico_cod)")
+    nombres = {(r.nombre_columna, str(r.codigo)): str(r.codigo_descripcion).strip() for r in nom.itertuples()}
+    partes = []
+    for flujo, tabla, cod, val in (("expo", "comercio_exterior_exportacion_bienes", "rubro_cod", "valor_FOB"),
+                                   ("impo", "comercio_exterior_importacion_bienes", "uso_economico_cod", "valor_CIF")):
+        d = indec(tabla, token=token, select=f"Periodo,{cod},{val}.sum()", Anio=f"gte.{desde_anio}")
+        d["periodo"] = d["Periodo"].map(_periodo_a_fecha)
+        d["codigo"] = d[cod].astype(str)
+        d["descripcion"] = [nombres.get((cod, c), c) for c in d["codigo"]]
+        d["valor"] = pd.to_numeric(d["sum"], errors="coerce")
+        d["flujo"] = flujo
+        partes.append(d[["periodo", "flujo", "codigo", "descripcion", "valor"]])
+    return pd.concat(partes).dropna(subset=["periodo"]).sort_values(["periodo", "flujo", "codigo"])
+
+
+def leer_csv_fechas(archivo: Path) -> pd.DataFrame:
+    if not archivo.exists():
+        return pd.DataFrame()
+    df = pd.read_csv(archivo, parse_dates=["periodo"], dtype={"codigo": str})
+    df["periodo"] = df["periodo"].dt.date
+    return df

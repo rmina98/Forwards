@@ -68,7 +68,8 @@ def _serie(ind: pd.DataFrame, clave: str, medida: str) -> pd.Series:
 
 
 def _medida_principal(clave: str) -> str:
-    return "nivel" if "nivel" in dm.INDICADORES_INDEC[clave]["medidas"] else "m"
+    """La que muestra la tarjeta: la variación mensual; si no hay (desocupación, pobreza), la tasa."""
+    return "m" if "m" in dm.INDICADORES_INDEC[clave]["medidas"] else "nivel"
 
 
 def _periodo_txt(p: date, clave: str) -> str:
@@ -221,7 +222,10 @@ def tarjeta(r: dict, hoy: date, ind: pd.DataFrame, clave_ui: str):
 
 def _serie_completa(ind: pd.DataFrame, clave: str, clave_ui: str):
     fig = go.Figure()
+    tiene_m = "m" in dm.INDICADORES_INDEC[clave]["medidas"]
     for med, nombre, color in (("m", "Mensual", AZUL), ("ia", "Interanual", CORAL), ("nivel", "Tasa", AZUL)):
+        if med == "nivel" and tiene_m:
+            continue  # el índice va en la sección Actividad, no en la serie de la tarjeta
         s = _serie(ind, clave, med)
         if s.empty:
             continue

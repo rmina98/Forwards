@@ -121,15 +121,23 @@ def main():
             estado["indec"]["rubros"] = f"{len(rub)} filas, último {rub.periodo.max()}"
         except Exception as e:
             estado["indec"]["rubros"] = f"error: {e}"
+        for nombre, fn, archivo in (("emae_sectores", lambda: dm.descargar_emae_sectores(date.today().year - 3),
+                                     dm.ARCHIVO_EMAE_SECTORES),
+                                    ("comercio", lambda: dm.descargar_comercio(date.today().year - 3),
+                                     dm.ARCHIVO_COMERCIO)):
+            try:
+                d = fn()
+                d.to_csv(archivo, index=False, float_format="%.6g")
+                estado["indec"][nombre] = f"{len(d)} filas, último {d.periodo.max()}"
+            except Exception as e:
+                estado["indec"][nombre] = f"error: {e}"
     estado["rem"] = {}
     dm.bajar_rem(estado["rem"])
     estado["itcrm"] = {}
     dm.bajar_itcrm(estado["itcrm"])
     if a.explorar or os.environ.get("EXPLORAR") == "1":
         muestra_indec(estado)
-    if dm.token_indec() and not (dm.CARPETA / "indec_comercio.csv").exists():
-        estado["exploracion_comercio"] = {}
-        explorar_comercio(estado["exploracion_comercio"])
+
     (dm.CARPETA / "macro_estado.json").write_text(json.dumps(estado, ensure_ascii=False, indent=1))
     print(json.dumps(estado, ensure_ascii=False, indent=1))
 
