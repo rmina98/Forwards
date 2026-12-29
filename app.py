@@ -13,7 +13,8 @@ import breakeven as be
 import forwards as fw
 from api_1816 import get_live_prices
 
-st.set_page_config(page_title="Forwards Lecaps y CER", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Calculadoras", page_icon="📈", layout="wide",
+                   initial_sidebar_state="collapsed")
 TZ = ZoneInfo("America/Argentina/Buenos_Aires")
 
 
@@ -74,18 +75,73 @@ tipo_de = {**{t: "Lecap" for t in lecaps.ticker}, **{t: "CER" for t in lecer.tic
            **{t: "HD MEP" for t in hd_d}, **{t: "HD Cable" for t in hd_c}}
 venc_hd = hd.set_index("ticker").vencimiento
 
-# ---------------------------------------------------------------- sidebar
-with st.sidebar:
-    st.title("Renta fija")
-    seccion = st.radio("Sección", ["Monitor", "Forwards", "Curvas", "Break-even", "Swap", "Opción duales", "Canje MEP/Cable"],
-                       key="seccion")
-    st.markdown("---")
-    st.header("Parámetros")
-    tipo = st.radio("Expresar tasas en", ["TEM", "TNA", "TEA"], index=2, horizontal=True)
-    plazo = st.radio("Liquidación", [1, 0], format_func=lambda x: f"T+{x}", horizontal=True)
-    st.markdown("---")
-    usar_api = st.checkbox("Usar precios en vivo (API 1816)", value=True)
-    if usar_api and st.button("🔄 Actualizar precios"):
+# ---------------------------------------------------------------- navegación y parámetros
+# Dos niveles: área (Renta fija, Macro, ...) → sección. Solo se calcula la sección elegida.
+AREAS = {
+    "Renta fija": ["Monitor", "Forwards", "Curvas", "Break-even", "Swap", "Opción duales", "Canje MEP/Cable"],
+    "Macro": [],
+}
+ICONOS_AREA = {"Renta fija": "📈", "Macro": "🌎"}
+ICONOS_SECCION = {"Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
+                  "Opción duales": "🎯", "Canje MEP/Cable": "💱"}
+TITULOS = {"Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
+           "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
+           "Monitor": "Monitor de pesos", "Break-even": "Break-evens", "Swap": "Swap entre bonos"}
+
+st.markdown("""
+<style>
+.block-container {padding-top: 3.6rem;}
+div[data-testid="stSegmentedControl"] button p {font-size: 0.92rem;}
+.barra-estado {font-size: 0.82rem; opacity: 0.75; padding-bottom: 0.55rem;}
+</style>
+""", unsafe_allow_html=True)
+
+
+def selector(etiqueta: str, opciones: list, clave: str, por_defecto=None, iconos: dict | None = None,
+             en_url: bool = False, **kw):
+    """Botonera de una opción que nunca queda vacía (si se des-selecciona vuelve a la anterior).
+    Con en_url=True la elección queda en la dirección de la página (links directos a una sección)."""
+    por_defecto = por_defecto if por_defecto is not None else opciones[0]
+    if clave not in st.session_state:
+        desde_url = st.query_params.get(clave) if en_url else None
+        st.session_state[clave] = desde_url if desde_url in opciones else por_defecto
+    if st.session_state[clave] not in opciones:
+        st.session_state[clave] = por_defecto
+    st.session_state[f"{clave}__ult"] = st.session_state[clave]
+
+    def _no_vacio():
+        if st.session_state[clave] is None:
+            st.session_state[clave] = st.session_state[f"{clave}__ult"]
+
+    fmt = (lambda o: f"{iconos.get(o, '')} {o}".strip()) if iconos else str
+    st.segmented_control(etiqueta, opciones, key=clave, format_func=fmt, on_change=_no_vacio, **kw)
+    valor = st.session_state[clave] or st.session_state[f"{clave}__ult"]
+    if en_url:
+        st.query_params[clave] = valor
+    return valor
+
+
+area = selector("Área", list(AREAS), "area", iconos=ICONOS_AREA, en_url=True, label_visibility="collapsed")
+
+if not AREAS[area]:
+    st.title(f"{ICONOS_AREA[area]} {area}")
+    st.info("Próximamente. Acá van a ir las secciones de macro (inflación, actividad, reservas, tipo de "
+            "cambio, ...).")
+    st.stop()
+
+seccion = selector("Sección", AREAS[area], "seccion", iconos=ICONOS_SECCION, en_url=True,
+                   label_visibility="collapsed")
+
+# Barra de parámetros: estado de precios a la izquierda, controles a la derecha
+c_estado, c_tipo, c_plazo, c_precios = st.columns([4, 1.6, 1.3, 1.3], vertical_alignment="bottom")
+with c_tipo:
+    tipo = selector("Tasas en", ["TEM", "TNA", "TEA"], "tipo_tasa", por_defecto="TEA")
+with c_plazo:
+    plazo = 1 if selector("Liquidación", ["T+1", "T+0"], "plazo_liq", por_defecto="T+1") == "T+1" else 0
+pop = c_precios.popover("⚙️ Precios", width="stretch")
+with pop:
+    usar_api = st.checkbox("Usar precios en vivo (API 1816)", value=True, key="usar_api")
+    if usar_api and st.button("🔄 Actualizar precios", width="stretch"):
         _vivo.clear()
 
 if usar_api:
@@ -94,26 +150,32 @@ if usar_api:
 else:
     live, ts_api, err, (rechazados, errores_api) = None, None, None, ([], [])
 
-with st.sidebar:
-    if live is not None:
-        n_lec = live.reindex(lecaps.ticker).notna().sum()
-        n_cer = live.reindex(lecer.ticker).notna().sum()
-        n_hd = live.reindex(hd_d + hd_c).notna().sum()
-        n_ltm = live.reindex(letam.ticker).notna().sum()
-        n_dua = live.reindex(duales.ticker).notna().sum()
+avisos = []
+if live is not None:
+    n_lec = live.reindex(lecaps.ticker).notna().sum()
+    n_cer = live.reindex(lecer.ticker).notna().sum()
+    n_hd = live.reindex(hd_d + hd_c).notna().sum()
+    n_ltm = live.reindex(letam.ticker).notna().sum()
+    n_dua = live.reindex(duales.ticker).notna().sum()
+    ahora = datetime.now(TZ)
+    abierto = fw.es_habil(hoy, feriados) and (10, 30) <= (ahora.hour, ahora.minute) < (17, 0)
+    estado = (f"🟢 1816 en vivo · {ts_api:%H:%M:%S}" + ("" if abierto else " · mercado cerrado (puede ser el último cierre)"))
+    with pop:
         st.success(f"1816 conectado: {n_lec} Lecaps, {n_cer} CER, {n_ltm} Letam, {n_dua} duales y "
-                   f"{n_hd} precios HD (D/C), "
-                   f"consulta de las {ts_api:%H:%M:%S}")
-        ahora = datetime.now(TZ)
-        if not (fw.es_habil(hoy, feriados) and (10, 30) <= (ahora.hour, ahora.minute) < (17, 0)):
+                   f"{n_hd} precios HD (D/C), consulta de las {ts_api:%H:%M:%S}")
+        if not abierto:
             st.warning("Mercado cerrado: los precios pueden ser del último cierre.")
-        if rechazados:
-            st.warning(f"1816 rechazó estos tickers: {', '.join(rechazados)}. Para esos se usa el "
-                       "precio que cargues a mano en 'Precios de hoy'.")
+    if rechazados:
+        avisos.append(f"1816 rechazó: {', '.join(rechazados)} (cargalos a mano en ⚙️ Precios)")
+        with pop:
             for msg in errores_api:
                 st.caption(f"Respuesta de 1816: `{msg}`")
-    elif usar_api:
+elif usar_api:
+    estado = "🔴 Falló 1816: usando el último cierre"
+    with pop:
         st.error(f"Falló la API: {err}. Usando Excel.")
+else:
+    estado = "⚪ Sin precios en vivo: último cierre"
 
 # Precios del día: en vivo si hay API, si no el último cierre del histórico.
 if live is not None:
@@ -121,14 +183,11 @@ if live is not None:
 else:
     precios_hoy, fecha_px, fuente = hist.iloc[-1], hist.index[-1], "último cierre (Excel)"
 
-st.title({"Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
-          "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
-          "Monitor": "Monitor de pesos", "Break-even": "Break-evens", "Swap": "Swap entre bonos"}[seccion])
-
 # Precios en vivo editables a mano (se resetean al traer precios nuevos de 1816)
 if live is not None:
     st.session_state.setdefault("reset_editor", 0)
-    with st.expander("✏️ Precios de hoy (editables)", expanded=False):
+    with pop:
+        st.markdown("**✏️ Precios de hoy (editables)**")
         venc = pd.concat([lecaps.set_index("ticker").vencimiento, lecer.set_index("ticker").vencimiento,
                           letam.set_index("ticker").vencimiento, duales.set_index("ticker").vencimiento,
                           venc_hd.rename(lambda t: t + "D"), venc_hd.rename(lambda t: t + "C")])
@@ -148,7 +207,7 @@ if live is not None:
                 "Precio": st.column_config.NumberColumn("Precio usado ✏️", format="%.3f",
                                                         min_value=0.0, step=0.001),
             },
-            use_container_width=True,
+            width="stretch",
         )
         st.caption("Precio cada 100 VN (en HD, cada 100 VN original, en dólares). Lo que cambies acá se usa en las tablas y en el punto de hoy "
                    "de los gráficos. Si una especie no tiene precio de 1816, podés cargarlo a mano.")
@@ -165,6 +224,11 @@ if live is not None:
     editados = [t for t in ed.index if _distinto(ed.at[t, "Precio"], ed.at[t, "1816"])]
     if editados:
         fuente = f"1816 en vivo + manual ({', '.join(editados)})"
+
+c_estado.markdown(f'<div class="barra-estado">{estado}' + (f" · ✏️ {len(editados)} precio(s) a mano"
+                  if live is not None and editados else "") + "".join(f"<br>⚠️ {x}" for x in avisos)
+                  + "</div>", unsafe_allow_html=True)
+st.subheader(f"{ICONOS_SECCION[seccion]} {TITULOS[seccion]}")
 
 # El histórico + el punto de hoy para los gráficos
 hist_full = hist.copy()
@@ -221,14 +285,14 @@ def vista_tabla(clave: str, bonos: pd.DataFrame, es_cer: bool):
     m.index.name = f"{fecha_sel:%d-%b}"
     st.caption("Diagonal: TIR " + ("**real** " if es_cer else "") + "de cada bono. Fila i, columna j: "
                "tasa forward " + ("real " if es_cer else "") + "implícita entre el vencimiento de i y el de j.")
-    st.dataframe(estilo_matriz(m), use_container_width=True, height=36 * (len(m) + 1) + 3)
+    st.dataframe(estilo_matriz(m), width="stretch", height=36 * (len(m) + 1) + 3)
 
     with st.expander("Detalle por bono"):
         r = fw.resumen(px, bonos, liq)
         r = r.rename(columns={"vf": "pago final (CER hoy)" if es_cer else "pago final"})
         st.dataframe(r.style.format({"precio": "{:.3f}", r.columns[4]: "{:.3f}",
                                      "TEM": "{:.2%}", "TNA": "{:.2%}", "TEA": "{:.2%}"}),
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
 
 def vista_historica(clave: str, bonos: pd.DataFrame, es_cer: bool):
@@ -271,7 +335,7 @@ def vista_historica(clave: str, bonos: pd.DataFrame, es_cer: bool):
     fig.update_layout(height=480, hovermode="x unified", yaxis_tickformat=".2%",
                       yaxis_title=f"{tipo} {'real' if es_cer else ''}".strip(),
                       margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h", y=1.08))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.download_button("Descargar serie (CSV)", s.to_csv().encode(),
                        f"forward_{corto}_{largo}.csv", "text/csv", key=f"dl_{clave}")
@@ -313,7 +377,7 @@ def _editor_rem(nombre: str, lugar: str, rem: pd.Series, meses_extra, defecto_ex
         col: [guardados.get(str(m), original[m]) for m in meses],
     })
     ed = st.data_editor(tabla, key=f"{nombre}_ed_{lugar}_{n}", hide_index=True, disabled=["Mes", "REM"],
-                        use_container_width=True,
+                        width="stretch",
                         column_config={"REM": st.column_config.NumberColumn("REM (original)", format=fmt),
                                        col: st.column_config.NumberColumn(col, min_value=minimo,
                                                                           max_value=maximo, step=paso,
@@ -445,7 +509,7 @@ def vista_tabla_letam(proy_hoy: float, en_margen: bool, base_ltm: pd.DataFrame, 
     else:
         st.caption("Diagonal: TIR (tasa directa) de cada Letam con la TAMAR proyectada. Fila i, columna j: "
                    "tasa forward implícita entre el vencimiento de i y el de j.")
-    st.dataframe(estilo_matriz(m), use_container_width=True, height=36 * (len(m) + 1) + 3)
+    st.dataframe(estilo_matriz(m), width="stretch", height=36 * (len(m) + 1) + 3)
 
     with st.expander("Detalle por Letam"):
         r = fw.resumen(px, bonos, liq).merge(
@@ -471,7 +535,7 @@ def vista_tabla_letam(proy_hoy: float, en_margen: bool, base_ltm: pd.DataFrame, 
                                      "% ventana publicada": "{:.0%}", "Pago final est.": "{:.3f}",
                                      "TEM": "{:.2%}", "TNA": "{:.2%}", "TEA": "{:.2%}",
                                      "Spread vs TAMAR": "{:+.2%}", "ZDM (REM)": "{:+.2%}"}, na_rep=""),
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
         st.caption("ZDM (REM) = Z tal que precio = pago proyectado / Π (1 + (TAMAR esperada del mes + Z)/12)"
                    "^(días·12/365); el pago también se proyecta con esa curva. Con TAMAR constante coincide "
                    "con el Spread vs TAMAR."
@@ -551,14 +615,14 @@ def vista_tabla_hd(clave: str, sufijo: str):
     st.caption("Ordenada por duration. Diagonal: TIR de cada bono. Fila i, columna j: forward implícita "
                "entre la duration de i y la de j: ((1+TIR j)^Dj / (1+TIR i)^Di)^(1/(Dj−Di)) − 1, "
                "con duration de Macaulay. Vacío si las durations difieren menos de 3 meses.")
-    st.dataframe(estilo_matriz(m), use_container_width=True, height=36 * (len(m) + 1) + 3)
+    st.dataframe(estilo_matriz(m), width="stretch", height=36 * (len(m) + 1) + 3)
 
     with st.expander("Detalle por bono"):
         r = met.sort_values("duration").assign(TIR=lambda d: tasa_fmt(d.TIR))
         st.dataframe(r.rename(columns={"TIR": f"TIR ({tipo})", "dur_mod": "dur. mod."})
                      .style.format({"precio": "{:.3f}", "residual": "{:.2f}", f"TIR ({tipo})": "{:.2%}",
                                     "duration": "{:.2f}", "dur. mod.": "{:.2f}"}),
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
         st.caption("Precio sucio cada 100 VN original. TIR efectiva anual (act/365) sobre los flujos "
                    "de la hoja 'Flujo HD'.")
 
@@ -576,7 +640,7 @@ def grafico_serie(s: pd.DataFrame, ytitulo: str, pct: bool = True):
     fig.update_layout(height=480, hovermode="x unified",
                       yaxis_tickformat=".2%" if pct else ".2f", yaxis_title=ytitulo,
                       margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h", y=1.08))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def kpis(f: pd.Series, pct: bool = True, unidad: str = ""):
@@ -639,7 +703,7 @@ def vista_canje():
         st.markdown(f"**Precios:** {fuente}")
         st.dataframe(df.style.format({"Precio D": "{:.3f}", "Precio C": "{:.3f}", "Canje %": "{:.2f}%"})
                      .background_gradient(subset=["Canje %"], cmap="RdYlGn_r"),
-                     use_container_width=True)
+                     width="stretch")
     with t2:
         hc = fw.canje(hist_full, hd.ticker.tolist()).dropna(how="all")
         elegidos = st.multiselect("Bonos", hc.columns.tolist(),
@@ -655,7 +719,7 @@ def vista_canje():
         fig.update_layout(height=460, hovermode="x unified", yaxis_title="Canje %",
                           yaxis_ticksuffix="%", margin=dict(l=10, r=10, t=30, b=10),
                           legend=dict(orientation="h", y=1.08))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.download_button("Descargar canje (CSV)", hc[elegidos].to_csv().encode(), "canje.csv",
                            "text/csv", key="dl_canje")
 
@@ -871,7 +935,7 @@ def vista_curvas():
                       yaxis_title="Margen sobre TAMAR" if en_margen else unidad,
                       yaxis_tickformat=".1%", hovermode="closest",
                       margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h", y=1.08))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     # ---- tabla
     cols = {"ticker": "Ticker", "vencimiento": "Vencimiento", "duration": "Duration",
@@ -887,7 +951,7 @@ def vista_curvas():
         fmt[cols["var"]] = "{:+.0f}"
     st.dataframe(t.style.format(fmt, na_rep="")
                  .background_gradient(subset=["Spread (pb)"], cmap="RdYlGn", vmin=-lim, vmax=lim),
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     st.download_button("Descargar tabla (CSV)", t.to_csv(index=False).encode(),
                        f"curva_{curva.replace(' ', '_')}_{fecha:%Y%m%d}.csv", "text/csv",
                        key="dl_curva")
@@ -935,7 +999,7 @@ def vista_opcion_duales():
                 "TIR real curva": "{:.2%}", "Valor pata CER": "{:.2f}", "Opción ($ c/100 VN)": "{:.2f}",
                 "Opción (% precio)": "{:.1%}", "TIR real del dual": "{:.2%}",
                 "TIR que resigna (pb)": "{:.0f}"}),
-                use_container_width=True, hide_index=True)
+                width="stretch", hide_index=True)
             st.caption("TIR que resigna = TIR real de la curva − TIR real del dual por su pata CER: lo que "
                        "el mercado cede en rendimiento real a cambio de la opción. 'Curva extrapolada': el "
                        "dual vence después del CER puro más largo, así que su valor depende de suponer la "
@@ -969,7 +1033,7 @@ def vista_opcion_duales():
         fig.update_layout(height=460, hovermode="x unified", yaxis_title=medida,
                           yaxis_tickformat=".1%" if col == "opcion_pct" else ".2f",
                           margin=dict(l=10, r=10, t=30, b=10), legend=dict(orientation="h", y=1.08))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.caption("Cada día se ajusta la curva CER con los CER puros de ese día y se valúa la pata CER de "
                    "cada dual. Los duales que vencen después del CER puro más largo usan la curva plana "
                    "desde ese punto.")
@@ -1028,7 +1092,7 @@ def tabla_monitor(nombre: str, bonos: pd.DataFrame, liq, columnas: dict, calcula
         return [color if c not in ("Var. %", "Precio ✏️") else "" for c in fila.index]
     estilo = (vista_pct.style.apply(color_fila, axis=1)
               .map(color_var, subset=["Var. %"]).set_uuid(clave))
-    ed = st.data_editor(estilo, key=f"{clave}_ed_{n}", hide_index=True, use_container_width=True,
+    ed = st.data_editor(estilo, key=f"{clave}_ed_{n}", hide_index=True, width="stretch",
                         disabled=[c for c in vista_pct.columns if c != "Precio ✏️"], column_config=cfg)
     cambios = False
     for t, p_ed, p_mer in zip(df.ticker, ed["Precio ✏️"], df.mercado):
@@ -1328,7 +1392,7 @@ def vista_be_cer():
         fig = _be_fig(f"Inflación mensual implícita (TEM BE): {lec_ticker} vs {cer_ticker}", y_dec=2,
                       leyenda=False)
         _be_linea(fig, dh["fecha_op"], dh["tem_be_pct"], "TEM BE", "be", etiqueta_final=True)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with t2:
         fig = _be_fig(f"Inflación anualizada implícita (TEA BE) vs tasa real CER ({cer_ticker})")
         _be_linea(fig, dh["fecha_op"], dh["tea_be_pct"], "TEA BE", "be")
@@ -1342,12 +1406,12 @@ def vista_be_cer():
                         overlaying="y", side="right", showgrid=False, zeroline=False,
                         ticksuffix="%", tickformat=".1f", showline=True, linewidth=2,
                         linecolor=_be_color("comp")))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with t3:
         fig = _be_fig("Inflación anualizada implícita (TEA BE) vs TAMAR")
         _be_linea(fig, dh["fecha_op"], dh["tea_be_pct"], "TEA BE", "be", etiqueta_final=True)
         _be_linea(fig, dh["fecha_op"], dh["tamar"], "TAMAR", "comp")
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 def vista_be_tamar():
@@ -1427,7 +1491,7 @@ def vista_be_tamar():
     fig = _be_fig(f"TAMAR Break-Even vs TAMAR de mercado: {lecap} vs {letam_t}")
     _be_linea(fig, dh["fecha"], dh["tamar_be"] * 100, "TAMAR Break-Even", "be", etiqueta_final=True)
     _be_linea(fig, dh["fecha"], dh["tamar_mercado"] * 100, "TAMAR de mercado", "comp")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def vista_be():
@@ -1753,7 +1817,7 @@ def vista_swap():
                       title=dict(text=f"<b>{nombre}</b>", x=0, font=dict(size=15)),
                       legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
     fig.update_xaxes(tickformat="%d/%m/%y")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     if misma:
         st.caption("Spread positivo = el que comprás rinde más. Z-score alto = el spread está ancho contra su "
                    "historia (el que comprás está barato relativo); bajo = angosto.")
