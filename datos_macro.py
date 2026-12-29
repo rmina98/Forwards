@@ -381,7 +381,7 @@ def descargar_rubros(desde_anio: int, token: str | None = None) -> pd.DataFrame:
 def leer_rubros(archivo: Path = ARCHIVO_RUBROS) -> pd.DataFrame:
     if not archivo.exists():
         return pd.DataFrame(columns=["periodo", "codigo", "descripcion", "var_m", "incidencia"])
-    df = pd.read_csv(archivo, parse_dates=["periodo"], dtype={"codigo": str})
+    df = pd.read_csv(archivo, parse_dates=["periodo"], dtype={"codigo": str, "sub_codigo": str})
     df["periodo"] = df["periodo"].dt.date
     return df
 
@@ -536,27 +536,31 @@ def descargar_emae_sectores(desde_anio: int, token: str | None = None) -> pd.Dat
 
 
 def descargar_comercio(desde_anio: int, token: str | None = None) -> pd.DataFrame:
-    """Totales mensuales (US$) de exportaciones por gran rubro (FOB) e importaciones por uso económico
-    (CIF), sumados en la API (las filas con secreto estadístico 's' no suman)."""
+    """Totales mensuales (US$) sumados en la API (las filas con secreto estadístico 's' no suman):
+    exportaciones FOB por gran rubro y subrubro; importaciones CIF por uso económico y gran categoría
+    económica. Columnas: periodo, flujo, codigo/descripcion (nivel 1), sub_codigo/sub_descripcion (nivel 2)."""
     nom = indec("comercio_exterior_nomenclaturas", token=token,
-                nombre_columna="in.(rubro_cod,uso_economico_cod)")
+                nombre_columna="in.(rubro_cod,subrubro_cod,uso_economico_cod,gce_cod)")
     nombres = {(r.nombre_columna, str(r.codigo)): str(r.codigo_descripcion).strip() for r in nom.itertuples()}
     partes = []
-    for flujo, tabla, cod, val in (("expo", "comercio_exterior_exportacion_bienes", "rubro_cod", "valor_FOB"),
-                                   ("impo", "comercio_exterior_importacion_bienes", "uso_economico_cod", "valor_CIF")):
-        d = indec(tabla, token=token, select=f"Periodo,{cod},{val}.sum()", Anio=f"gte.{desde_anio}")
+    for flujo, tabla, cod, sub, val in (
+            ("expo", "comercio_exterior_exportacion_bienes", "rubro_cod", "subrubro_cod", "valor_FOB"),
+            ("impo", "comercio_exterior_importacion_bienes", "uso_economico_cod", "gce_cod", "valor_CIF")):
+        d = indec(tabla, token=token, select=f"Periodo,{cod},{sub},{val}.sum()", Anio=f"gte.{desde_anio}")
         d["periodo"] = d["Periodo"].map(_periodo_a_fecha)
         d["codigo"] = d[cod].astype(str)
         d["descripcion"] = [nombres.get((cod, c), c) for c in d["codigo"]]
+        d["sub_codigo"] = d[sub].astype(str)
+        d["sub_descripcion"] = [nombres.get((sub, c), c) for c in d["sub_codigo"]]
         d["valor"] = pd.to_numeric(d["sum"], errors="coerce")
         d["flujo"] = flujo
-        partes.append(d[["periodo", "flujo", "codigo", "descripcion", "valor"]])
-    return pd.concat(partes).dropna(subset=["periodo"]).sort_values(["periodo", "flujo", "codigo"])
+        partes.append(d[["periodo", "flujo", "codigo", "descripcion", "sub_codigo", "sub_descripcion", "valor"]])
+    return pd.concat(partes).dropna(subset=["periodo"]).sort_values(["periodo", "flujo", "codigo", "sub_codigo"])
 
 
 def leer_csv_fechas(archivo: Path) -> pd.DataFrame:
     if not archivo.exists():
         return pd.DataFrame()
-    df = pd.read_csv(archivo, parse_dates=["periodo"], dtype={"codigo": str})
+    df = pd.read_csv(archivo, parse_dates=["periodo"], dtype={"codigo": str, "sub_codigo": str})
     df["periodo"] = df["periodo"].dt.date
     return df
