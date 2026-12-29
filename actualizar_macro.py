@@ -44,6 +44,30 @@ def bajar_calendarios(estado: dict):
             estado["calendarios"][nombre] = f"error: {e}"
 
 
+def explorar_comercio(estado: dict):
+    """Prueba cómo bajar los totales mensuales de expo e impo (agregados de PostgREST o filas sueltas)."""
+    tok = dm.token_indec()
+    cab = {"Authorization": f"Bearer {tok}"}
+    pruebas = {
+        "expo_suma": ("comercio_exterior_exportacion_bienes",
+                      {"select": "Periodo,rubro_cod,valor_FOB.sum()", "Anio": "eq.2026", "Mes": "eq.10"}),
+        "impo_suma": ("comercio_exterior_importacion_bienes",
+                      {"select": "Periodo,uso_economico_cod,valor_CIF.sum()", "Anio": "eq.2026", "Mes": "eq.10"}),
+        "expo_filas_mes": ("comercio_exterior_exportacion_bienes", {"Anio": "eq.2026", "Mes": "eq.10", "limit": "5"}),
+        "impo_filas_mes": ("comercio_exterior_importacion_bienes", {"Anio": "eq.2026", "Mes": "eq.10", "limit": "5"}),
+        "nomenclaturas": ("comercio_exterior_nomenclaturas", {"limit": "60", "nombre_columna": "in.(rubro_cod,uso_economico_cod)"}),
+        "emae_sect_tipos": ("estimador-mensual-de-actividad-economica-sectores",
+                            {"select": "tipo_de_indicador", "anio": "eq.2026", "mes": "eq.10", "codigo": "eq.D"}),
+    }
+    for k, (t, q) in pruebas.items():
+        try:
+            r = requests.get(f"{dm.URL_INDEC}/{t}", headers={**cab, "Prefer": "count=exact"}, params=q, timeout=90)
+            estado[k] = {"status": r.status_code, "rango": r.headers.get("Content-Range"),
+                         "datos": r.json() if r.ok else r.text[:300]}
+        except Exception as e:
+            estado[k] = f"error: {e}"
+
+
 def muestra_indec(estado: dict):
     """Muestra de cada tabla del INDEC (último año): columnas y valores posibles, para armar los filtros."""
     salida = {}
@@ -103,6 +127,9 @@ def main():
     dm.bajar_itcrm(estado["itcrm"])
     if a.explorar or os.environ.get("EXPLORAR") == "1":
         muestra_indec(estado)
+    if dm.token_indec() and not (dm.CARPETA / "indec_comercio.csv").exists():
+        estado["exploracion_comercio"] = {}
+        explorar_comercio(estado["exploracion_comercio"])
     (dm.CARPETA / "macro_estado.json").write_text(json.dumps(estado, ensure_ascii=False, indent=1))
     print(json.dumps(estado, ensure_ascii=False, indent=1))
 
