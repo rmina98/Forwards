@@ -899,14 +899,18 @@ def _externo_por_sector(com: pd.DataFrame):
     rep = pd.Series(corto).duplicated(keep=False).to_numpy()
     t["sector"] = [f"{c} ({r})" if d else c for c, r, d in zip(corto, t.rubro, rep)]  # mismo nombre en 2 rubros
     tot_a, tot_b = t.act.sum(), t.ant.sum()
+    conf = t[t.rubro == "Confidencial"].act.sum()
+    nota_conf = (f" Incluye US$ {_num(conf)} M confidenciales ({_num(conf / tot_a * 100, 0)}%): productos que el "
+                 "INDEC no detalla por secreto estadístico; no aparecen en los gráficos." if conf > 0 else "")
     st.caption(f"{flujo_txt} {txt}: US$ {_num(tot_a)} M ({f'{(tot_a / tot_b - 1) * 100:+.1f}'.replace('.', ',')}% "
-               f"· {f'{tot_a - tot_b:+,.0f}'.replace(',', '.')} M).")
+               f"· {f'{tot_a - tot_b:+,.0f}'.replace(',', '.')} M).{nota_conf}")
+    tg = t[t.rubro != "Confidencial"]  # para los gráficos
     colores = {r: COLORES_RUBRO[i % len(COLORES_RUBRO)] for i, r in enumerate(sorted(t.rubro.unique()))}
 
     g1, g2 = st.columns(2)
     with g1:
         st.markdown(f"**Los que más {'exportan' if flujo == 'expo' else 'se importan'}**")
-        top = t.sort_values("act", ascending=False).head(15).iloc[::-1]
+        top = tg.sort_values("act", ascending=False).head(15).iloc[::-1]
         fig = go.Figure()
         for r in top.rubro.unique():
             x = top[top.rubro == r]
@@ -922,7 +926,7 @@ def _externo_por_sector(com: pd.DataFrame):
         st.caption("Millones de US$ y variación contra el año anterior. Color: gran rubro.")
     with g2:
         st.markdown("**Qué explicó la variación**")
-        mov = pd.concat([t.nlargest(8, "dif"), t.nsmallest(8, "dif")]).drop_duplicates()
+        mov = pd.concat([tg.nlargest(8, "dif"), tg.nsmallest(8, "dif")]).drop_duplicates()
         mov = mov[mov.dif.abs() > 0.5].sort_values("dif")
         fig = go.Figure(go.Bar(x=mov.dif, y=mov.sector, orientation="h",
                                marker_color=[VERDE if x >= 0 else ROJO for x in mov.dif],
