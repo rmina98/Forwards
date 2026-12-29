@@ -1,0 +1,31 @@
+{
+ "corrida": "2026-12-29T16:06:43",
+ "bcra": {
+  "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
+  "tamar": "último 2026-12-24 = 24.5000 (536 datos)",
+  "badlar": "último 2026-12-24 = 22.6250 (720 datos)",
+  "tc_mayorista": "último 2026-12-28 = 1,629.9960 (721 datos)",
+  "reservas": "último 2026-12-23 = 52,676.0000 (719 datos)",
+  "inflacion_mensual": "último 2026-11-30 = 1.5000 (35 datos)"
+ },
+ "indec": {
+  "ipc_nacional": "ok (3000 filas de muestra)",
+  "estimador-mensual-de-actividad-economica-nivel-general": "ok (1644 filas de muestra)",
+  "estimador-mensual-de-actividad-economica-sectores": "ok (3000 filas de muestra)",
+  "sipm_precios_mayoristas": "ok (3000 filas de muestra)",
+  "indice_salarios": "ok (3000 filas de muestra)",
+  "ipi_manufacturero": "ok (3000 filas de muestra)",
+  "encuesta_supermercados": "ok (3000 filas de muestra)",
+  "encuesta_autoservicios": "ok (3000 filas de muestra)",
+  "centros_compras": "ok (3000 filas de muestra)",
+  "mercado_trabajo_eph": "ok (42 filas de muestra)",
+  "pobreza_eph": "ok (20 filas de muestra)",
+  "icc_precios_construccion": "ok (3000 filas de muestra)",
+  "valorizacion_canastas_cba_cbt": "ok (1664 filas de muestra)"
+ },
+ "calendarios": {
+  "calendario_2sem2026": "ok (58979 bytes)",
+  "calendario_1sem2027": "ok (51752 bytes)"
+ },
+ "token_indec": "cargado"
+}
