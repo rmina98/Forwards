@@ -1065,26 +1065,24 @@ def vista_liquidez():
     # ---- Bancos y Tesoro
     g1, g2 = st.columns(2)
     with g1:
-        st.markdown("#### Liquidez de los bancos")
-        e, ef = rec(col("encajes")) / 1e6, rec(col("efectivo_bancos")) / 1e6
-        ratio = (col("encajes") + col("efectivo_bancos")).reindex(col("dep_privados").index) / col("dep_privados") * 100
-        ratio = rec(ratio.dropna())
+        st.markdown("#### Dónde tienen los pesos los bancos")
+        dep = col("dep_pesos_total")
         fig = go.Figure()
-        fig.add_trace(go.Scatter(x=list(e.index), y=e.values, name="Encajes en el BCRA", stackgroup="a",
-                                 line=dict(color=AZUL, width=1), hovertemplate="$ %{y:.1f} bn"))
-        fig.add_trace(go.Scatter(x=list(ef.index), y=ef.values, name="Efectivo en bancos", stackgroup="a",
-                                 line=dict(color="#85B7EB", width=1), hovertemplate="$ %{y:.1f} bn"))
-        fig.add_trace(go.Scatter(x=list(ratio.index), y=ratio.values, name="% de los depósitos privados", yaxis="y2",
-                                 mode="lines", line=dict(color="#222", width=1.8, dash="dot"),
-                                 hovertemplate="%{y:.1f}%"))
+        for c, nombre, color in (("titulos_bancos", "Títulos (Lecaps, bonos)", CORAL),
+                                 ("prestamos_total", "Préstamos", "#1D9E75"),
+                                 ("liquidez", "Encajes + efectivo", AZUL)):
+            s_ = (col("encajes") + col("efectivo_bancos")) if c == "liquidez" else col(c)
+            r_ = (s_.reindex(dep.index) / dep * 100).dropna()
+            fig.add_trace(go.Scatter(x=list(r_.index), y=r_.values, name=nombre, mode="lines",
+                                     line=dict(color=color, width=2.2), hovertemplate="%{y:.1f}%"))
         fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
                           legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
-                          yaxis=dict(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)"),
-                          yaxis2=dict(overlaying="y", side="right", ticksuffix="%", showgrid=False, tickformat=".0f"))
-        _meses_es(fig, [date(x.year, x.month, 1) for x in e.index], cada=cada if meses <= 6 else cada + 1)
+                          yaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", rangemode="tozero"))
+        _meses_es(fig, sorted({date(x.year, x.month, 1) for x in dep.index}), cada=6)
         _graf(fig, width="stretch", key="liq_bancos")
-        st.caption("Pesos líquidos de los bancos: sus cuentas en el BCRA más el efectivo en caja (billones de $). "
-                   "La línea: en relación con los depósitos privados en pesos.")
+        st.caption("Como % de los depósitos en pesos (sector público y privado), desde 2024. Se ve el cambio de "
+                   "régimen: los bancos pasaron de tener casi todo en títulos y pases a prestarle al sector privado. "
+                   "Si encajes y títulos suben y los préstamos bajan, los bancos se están cubriendo.")
     with g2:
         st.markdown("#### Pesos del Tesoro en el BCRA")
         t = rec(col("tesoro_pesos_bcra")) / 1e6
@@ -1104,6 +1102,41 @@ def vista_liquidez():
         _graf(fig, width="stretch", key="liq_tesoro")
         st.caption("Depósitos del Tesoro en el BCRA en pesos. Sube (barra roja): el Tesoro saca pesos del mercado, "
                    "por ejemplo con rollover arriba de 100%. Baja (verde): los devuelve.")
+
+    # ---- Factores de la base monetaria
+    st.markdown("#### Qué crea y qué absorbe pesos")
+    f = b[[c for c in b.columns if c.startswith("fbm_")]].copy()
+    if not f.empty:
+        f.index = pd.to_datetime(list(f.index))
+        m = f.resample("ME").sum() / 1e6
+        m = m[m.index <= pd.Timestamp(f.dropna(how="all").index.max())]
+        grupos = {"Compras de dólares": ["fbm_divisas_privado", "fbm_divisas_tesoro"],
+                  "Tesoro": ["fbm_adelantos_tesoro", "fbm_utilidades", "fbm_resto_tesoro"],
+                  "Pases, LELIQ y LEFI": ["fbm_pases", "fbm_leliq", "fbm_intereses", "fbm_lefi"],
+                  "Redescuentos": ["fbm_redescuentos"],
+                  "Otros": ["fbm_lebac", "fbm_cuasimonedas", "fbm_otros"]}
+        colores = {"Compras de dólares": "#1D9E75", "Tesoro": CORAL, "Pases, LELIQ y LEFI": "#7F77DD",
+                   "Redescuentos": "#BA7517", "Otros": "#B3B3B3"}
+        fig = go.Figure()
+        for g, cs in grupos.items():
+            v = m[[c for c in cs if c in m]].sum(axis=1)
+            if v.abs().max() < 0.01:
+                continue
+            fig.add_trace(go.Bar(x=[x.date().replace(day=1) for x in v.index], y=v.values, name=g,
+                                 marker_color=colores[g], hovertemplate="%{y:+.2f} bn"))
+        tot = m["fbm_total"] if "fbm_total" in m else m.sum(axis=1)
+        fig.add_trace(go.Scatter(x=[x.date().replace(day=1) for x in tot.index], y=tot.values,
+                                 name="Variación de la base", mode="lines+markers",
+                                 line=dict(color="#222", width=2), hovertemplate="%{y:+.2f} bn"))
+        fig.update_layout(barmode="relative", height=380, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                          legend=dict(orientation="h", y=1.1, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                          yaxis=dict(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)", zeroline=True))
+        _meses_es(fig, [x.date().replace(day=1) for x in m.index], cada=3)
+        _graf(fig, width="stretch", key="liq_factores")
+        st.caption("Factores de explicación de la base monetaria, por mes (billones de $; el mes en curso, parcial). "
+                   "Positivo: el BCRA emitió pesos; negativo: los absorbió. Pases, LELIQ y LEFI fueron el canal "
+                   "entre los bancos y el BCRA hasta 2024-25; hoy están en cero y la base se mueve por las compras "
+                   "de dólares y el Tesoro.")
 
     # ---- Depósitos y préstamos reales
     st.markdown("#### Depósitos y préstamos privados en términos reales")

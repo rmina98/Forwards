@@ -61,6 +61,14 @@ VARIABLES_BCRA = {
     "dep_otros_priv": 98,        # otros depósitos del sector privado (vista = total − plazo − otros)
     "prestamos_privados": 117,   # préstamos en pesos al sector privado
     "m2_privado_ia": 25,         # var. interanual del promedio móvil 30 días del M2 privado
+    # --- dónde tienen los pesos los bancos (stocks, millones de $)
+    "dep_pesos_total": 91,       # depósitos en pesos de los sectores público y privado no financieros
+    "titulos_bancos": 1273,      # títulos valores en cartera de las entidades
+    "prestamos_total": 1275,     # préstamos al total de sectores
+    # --- factores de explicación de la base monetaria (efecto diario, millones de $)
+    "fbm_total": 46, "fbm_divisas_privado": 47, "fbm_divisas_tesoro": 48, "fbm_adelantos_tesoro": 49,
+    "fbm_utilidades": 50, "fbm_resto_tesoro": 51, "fbm_pases": 52, "fbm_leliq": 53, "fbm_redescuentos": 54,
+    "fbm_intereses": 55, "fbm_lebac": 56, "fbm_cuasimonedas": 57, "fbm_lefi": 58, "fbm_otros": 59,
 }
 
 
