@@ -950,3 +950,179 @@ def _externo_por_sector(com: pd.DataFrame):
             "Var. %": tab["var"].map(lambda v: _pct(v, signo=True)),
             "Var. US$ M": tab.dif.map(lambda x: f"{x:+,.0f}".replace(",", "."))}),
             hide_index=True, width="stretch")
+
+
+# ================================================================ LIQUIDEZ
+def _bn(x: float) -> str:
+    """Millones de $ → billones con 1 decimal."""
+    return f"$ {_num(x / 1e6, 1)} bn"
+
+
+def _ult(s: pd.Series):
+    s = s.dropna()
+    return (s.index[-1], float(s.iloc[-1])) if len(s) else (None, None)
+
+
+def _hace_n(s: pd.Series, dias: int):
+    s = s.dropna()
+    if s.empty:
+        return None
+    ref = s.index[-1] - timedelta(days=dias)
+    a = s.loc[:ref]
+    return float(a.iloc[-1]) if len(a) else None
+
+
+def vista_liquidez():
+    st.markdown(CSS, unsafe_allow_html=True)
+    b, _ = _datos_dolar(_mtime(dm.ARCHIVO_BCRA), _mtime(dm.ARCHIVO_ITCRM))
+    if b.empty or "pases_1d_tasa" not in b:
+        st.warning("Todavía no están los datos de liquidez: los baja el robot 'Datos macro' de GitHub.")
+        return
+    col = lambda c: b[c].dropna() if c in b else pd.Series(dtype=float)
+    cer = col("cer")
+    def real(s):  # a pesos de hoy, con el CER diario
+        c = cer.reindex(s.index).ffill()
+        return (s * float(cer.loc[:s.index[-1]].iloc[-1]) / c).dropna()
+
+    def prom30(s):  # promedio móvil de 30 días: saca el ruido de fin de mes y aguinaldo
+        s = s.dropna()
+        x = pd.Series(s.to_numpy(), index=pd.to_datetime(list(s.index))).rolling("30D").mean()
+        return pd.Series(x.to_numpy(), index=s.index)
+
+    # ---- aviso: el BCRA prestando pesos a los bancos
+    f_pa, pa = _ult(col("pases_activos_bcra"))
+    if pa and pa > 0:
+        st.error(f"⚠️ Pases activos del BCRA: $ {_num(pa)} M el {f_pa:%d/%m} — el BCRA está asistiendo con "
+                 "liquidez a los bancos.")
+
+    # ---- Tarjetas
+    f_p, p_t = _ult(col("pases_1d_tasa"))
+    _, p_m = _ult(col("pases_1d_monto"))
+    _, bb = _ult(col("baibar_tasa"))
+    _, ca = _ult(col("call_tasa"))
+    _, ad = _ult(col("adelantos_1_7"))
+    _, tam = _ult(col("tamar"))
+    f_e, enc = _ult(col("encajes"))
+    enc_7 = _hace_n(col("encajes"), 7)
+    f_t, tes = _ult(col("tesoro_pesos_bcra"))
+    tes_30 = _hace_n(col("tesoro_pesos_bcra"), 30)
+    vista_priv = (col("dep_privados") - col("dep_plazo_priv") - col("dep_plazo_uva_priv") - col("dep_otros_priv")).dropna()
+    dep_r, pre_r = prom30(real(col("dep_privados"))), prom30(real(col("prestamos_privados")))
+    st.caption(f"Datos diarios del BCRA (se publican con 1 o 2 días hábiles de atraso). Tasas al {f_p:%d/%m}; "
+               f"saldos al {f_e:%d/%m}. Montos en billones de pesos (bn = millón de millones).")
+    def var_txt(a, b_, pct=True):
+        if a is None or b_ is None:
+            return ""
+        return (f"{f'{(a / b_ - 1) * 100:+.1f}'.replace('.', ',')}%" if pct else f"{f'{(a - b_) / 1e6:+.1f}'.replace('.', ',')} bn")
+    cajas = [
+        _caja("Pases a 1 día", _pct(p_t), f"monto {_bn(p_m)} · TAMAR {_pct(tam)}"),
+        _caja("Call (BAIBAR / total)", f"{_pct(bb)} / {_pct(ca)}", "préstamos entre bancos a 1 día"),
+        _caja("Adelantos 1–7 días", _pct(ad), "empresas, $10 M o más"),
+        _caja("Encajes en el BCRA", _bn(enc), f"en 7 días: {var_txt(enc, enc_7, pct=False)}"),
+        _caja("Tesoro en el BCRA ($)", _bn(tes), f"en 30 días: {var_txt(tes, tes_30, pct=False)}"),
+        _caja("Depósitos / préstamos reales", f"{var_txt(dep_r.iloc[-1], _hace_n(dep_r, 30))} / "
+              f"{var_txt(pre_r.iloc[-1], _hace_n(pre_r, 30))}", "privados en pesos, prom. 30 días vs mes anterior"),
+    ]
+    cols = st.columns(len(cajas))
+    for c, h in zip(cols, cajas):
+        c.markdown(h, unsafe_allow_html=True)
+
+    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+    periodo = c2.selectbox("Período", ["3 meses", "6 meses", "1 año", "2 años"], index=1, key="liq_periodo",
+                           label_visibility="collapsed")
+    meses = int(periodo.split()[0]) * (12 if "año" in periodo else 1)
+    hasta = max(f_p, f_e)
+    desde = hasta - timedelta(days=int(meses * 30.5))
+    cada = 1 if meses <= 6 else 2 if meses <= 12 else 3
+    rec = lambda s: s[s.index >= desde]
+
+    # ---- Termómetro diario
+    c1.markdown("#### Termómetro de liquidez a 1 día")
+    from plotly.subplots import make_subplots
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.68, 0.32], vertical_spacing=0.06)
+    for c, nombre, color, ancho, dash in (("pases_1d_tasa", "Pases a 1 día", AZUL, 2.5, None),
+                                          ("baibar_tasa", "Call BAIBAR", "#1D9E75", 1.8, None),
+                                          ("call_tasa", "Call total", "#7F77DD", 1.2, None),
+                                          ("adelantos_1_7", "Adelantos 1–7 días", CORAL, 1.8, None),
+                                          ("tamar", "TAMAR", "#222", 1.5, "dot")):
+        s = rec(col(c))
+        fig.add_trace(go.Scatter(x=list(s.index), y=s.values, name=nombre, mode="lines",
+                                 line=dict(color=color, width=ancho, dash=dash), hovertemplate="%{y:.2f}%"),
+                      row=1, col=1)
+    for c, nombre, color in (("pases_1d_monto", "Monto pases", AZUL), ("call_monto", "Monto call", "#7F77DD")):
+        s = rec(col(c)) / 1e6
+        fig.add_trace(go.Bar(x=list(s.index), y=s.values, name=nombre, marker_color=color, opacity=0.55,
+                             hovertemplate="$ %{y:.2f} bn"), row=2, col=1)
+    fig.update_layout(height=480, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified", barmode="stack",
+                      legend=dict(orientation="h", y=1.08, x=0), plot_bgcolor="rgba(0,0,0,0)")
+    fig.update_yaxes(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", row=1, col=1)
+    fig.update_yaxes(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)", row=2, col=1)
+    _meses_es(fig, [date(x.year, x.month, 1) for x in rec(col("pases_1d_tasa")).index], cada=cada)
+    _graf(fig, width="stretch", key="liq_termometro")
+    st.caption("Tasas nominales anuales. Cuando faltan pesos, la tasa de 1 día se despega hacia arriba de la "
+               "TAMAR. Abajo, el monto operado por día (billones de $).")
+
+    # ---- Bancos y Tesoro
+    g1, g2 = st.columns(2)
+    with g1:
+        st.markdown("#### Liquidez de los bancos")
+        e, ef = rec(col("encajes")) / 1e6, rec(col("efectivo_bancos")) / 1e6
+        ratio = (col("encajes") + col("efectivo_bancos")).reindex(col("dep_privados").index) / col("dep_privados") * 100
+        ratio = rec(ratio.dropna())
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=list(e.index), y=e.values, name="Encajes en el BCRA", stackgroup="a",
+                                 line=dict(color=AZUL, width=1), hovertemplate="$ %{y:.1f} bn"))
+        fig.add_trace(go.Scatter(x=list(ef.index), y=ef.values, name="Efectivo en bancos", stackgroup="a",
+                                 line=dict(color="#85B7EB", width=1), hovertemplate="$ %{y:.1f} bn"))
+        fig.add_trace(go.Scatter(x=list(ratio.index), y=ratio.values, name="% de los depósitos privados", yaxis="y2",
+                                 mode="lines", line=dict(color="#222", width=1.8, dash="dot"),
+                                 hovertemplate="%{y:.1f}%"))
+        fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                          legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                          yaxis=dict(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)"),
+                          yaxis2=dict(overlaying="y", side="right", ticksuffix="%", showgrid=False, tickformat=".0f"))
+        _meses_es(fig, [date(x.year, x.month, 1) for x in e.index], cada=cada if meses <= 6 else cada + 1)
+        _graf(fig, width="stretch", key="liq_bancos")
+        st.caption("Pesos líquidos de los bancos: sus cuentas en el BCRA más el efectivo en caja (billones de $). "
+                   "La línea: en relación con los depósitos privados en pesos.")
+    with g2:
+        st.markdown("#### Pesos del Tesoro en el BCRA")
+        t = rec(col("tesoro_pesos_bcra")) / 1e6
+        dif = t.diff().dropna()
+        fig = go.Figure()
+        fig.add_trace(go.Bar(x=list(dif.index), y=dif.values, name="Cambio diario", yaxis="y2",
+                             marker_color=[ROJO if x > 0 else VERDE for x in dif.values], opacity=0.45,
+                             hovertemplate="%{y:+.2f} bn"))
+        fig.add_trace(go.Scatter(x=list(t.index), y=t.values, name="Saldo", mode="lines",
+                                 line=dict(color=AZUL, width=2.5), hovertemplate="$ %{y:.2f} bn"))
+        fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                          legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                          yaxis=dict(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)"),
+                          yaxis2=dict(overlaying="y", side="right", ticksuffix=" bn", showgrid=False, zeroline=True,
+                                      tickformat=".1f"))
+        _meses_es(fig, [date(x.year, x.month, 1) for x in t.index], cada=cada if meses <= 6 else cada + 1)
+        _graf(fig, width="stretch", key="liq_tesoro")
+        st.caption("Depósitos del Tesoro en el BCRA en pesos. Sube (barra roja): el Tesoro saca pesos del mercado, "
+                   "por ejemplo con rollover arriba de 100%. Baja (verde): los devuelve.")
+
+    # ---- Depósitos y préstamos reales
+    st.markdown("#### Depósitos y préstamos privados en términos reales")
+    fig = go.Figure()
+    series = (("Depósitos a la vista", vista_priv, AZUL),
+              ("Plazo fijo", col("dep_plazo_priv") + col("dep_plazo_uva_priv"), CORAL),
+              ("Préstamos", col("prestamos_privados"), "#1D9E75"))
+    for nombre, s, color in series:
+        r_ = _base100(rec(prom30(real(s.dropna()))))
+        fig.add_trace(go.Scatter(x=list(r_.index), y=r_.values, name=nombre, mode="lines",
+                                 line=dict(color=color, width=2), hovertemplate="%{y:.1f}"))
+    fig.add_hline(y=100, line=dict(color="#888", dash="dot"))
+    fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                      legend=dict(orientation="h", y=1.1, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                      yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
+    _meses_es(fig, [date(x.year, x.month, 1) for x in rec(vista_priv).index], cada=cada)
+    _graf(fig, width="stretch", key="liq_real")
+    m2 = col("m2_privado_ia")
+    st.caption(f"Saldos en pesos del sector privado, descontada la inflación con el CER diario y en promedio "
+               f"móvil de 30 días (para sacar el ruido de fin de mes y aguinaldo); base 100 = "
+               f"{desde:%d/%m/%Y}. Vista = cuentas corrientes y cajas de ahorro. M2 privado: "
+               f"{_pct(m2.iloc[-1])} interanual (nominal)." if len(m2) else "")

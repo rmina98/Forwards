@@ -41,6 +41,26 @@ VARIABLES_BCRA = {
     "banda_inferior": 1187,      # régimen de bandas cambiarias, $ por USD
     "banda_superior": 1188,
     "compras_divisas": 78,       # variación de reservas por compra de divisas, millones de USD (diario)
+    # --- liquidez (montos y stocks en millones de $; tasas en % TNA)
+    "pases_1d_tasa": 150,        # pases entre terceros a 1 día
+    "pases_1d_monto": 151,
+    "baibar_tasa": 146,          # call entre bancos privados
+    "baibar_monto": 147,
+    "call_tasa": 148,            # préstamos entre entidades financieras locales
+    "call_monto": 149,
+    "adelantos_1_7": 145,        # adelantos en cta. cte. 1-7 días, $10 M o más, empresas
+    "pases_activos_bcra": 154,   # el BCRA presta pesos a los bancos
+    "pases_pasivos_bcra": 152,
+    "encajes": 19,               # depósitos de las entidades en cuenta corriente en el BCRA
+    "efectivo_bancos": 18,
+    "circulacion": 16,
+    "tesoro_pesos_bcra": 1265,   # depósitos del gobierno en el BCRA en pesos
+    "dep_privados": 100,         # depósitos en pesos del sector privado no financiero (total)
+    "dep_plazo_priv": 96,        # plazo fijo tradicional (no ajustable) del sector privado, pesos
+    "dep_plazo_uva_priv": 97,    # plazo fijo UVA del sector privado
+    "dep_otros_priv": 98,        # otros depósitos del sector privado (vista = total − plazo − otros)
+    "prestamos_privados": 117,   # préstamos en pesos al sector privado
+    "m2_privado_ia": 25,         # var. interanual del promedio móvil 30 días del M2 privado
 }
 
 
