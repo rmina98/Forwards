@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-29T17:11:49",
+ "corrida": "2026-12-29T18:54:09",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-24 = 24.5000 (536 datos)",
@@ -45,12 +45,12 @@
   "pobreza.nivel": "20 datos, último 2026-01-01 = 32.30",
   "rubros": "420 filas, último 2026-11-01",
   "emae_sectores": "736 filas, último 2026-10-01",
-  "comercio": "564 filas, último 2026-11-01"
+  "comercio": "3146 filas, último 2026-11-01"
  },
  "calendarios": {
   "calendario_2sem2026": "ok (58979 bytes)",
   "calendario_1sem2026": "ok (56316 bytes)",
-  "calendario_1sem2027": "ok (51752 bytes)",
+  "calendario_1sem2027": "ok (53077 bytes)",
   "informes": 542
  },
  "token_indec": "cargado",
