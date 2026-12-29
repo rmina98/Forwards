@@ -1103,42 +1103,75 @@ def vista_liquidez():
         st.caption("Depósitos del Tesoro en el BCRA en pesos. Sube (barra roja): el Tesoro saca pesos del mercado, "
                    "por ejemplo con rollover arriba de 100%. Baja (verde): los devuelve.")
 
-    # ---- Factores de la base monetaria
+    # ---- Factores de la base monetaria: balance de fuentes y usos
     st.markdown("#### Qué crea y qué absorbe pesos")
     f = b[[c for c in b.columns if c.startswith("fbm_")]].copy()
     if not f.empty:
         f.index = pd.to_datetime(list(f.index))
-        m = f.resample("ME").sum() / 1e6
         ult_dato = f.dropna(how="all").index.max()
-        m = m[m.index.to_period("M").start_time <= ult_dato]  # incluye el mes en curso (parcial)
-        m = m[m.index >= pd.Timestamp(date(desde.year, desde.month, 1))]
-        grupos = {"Compras de dólares": ["fbm_divisas_privado", "fbm_divisas_tesoro"],
-                  "Tesoro": ["fbm_adelantos_tesoro", "fbm_utilidades", "fbm_resto_tesoro"],
-                  "Pases, LELIQ y LEFI": ["fbm_pases", "fbm_leliq", "fbm_intereses", "fbm_lefi"],
-                  "Redescuentos": ["fbm_redescuentos"],
-                  "Otros": ["fbm_lebac", "fbm_cuasimonedas", "fbm_otros"]}
-        colores = {"Compras de dólares": "#1D9E75", "Tesoro": CORAL, "Pases, LELIQ y LEFI": "#7F77DD",
-                   "Redescuentos": "#BA7517", "Otros": "#B3B3B3"}
-        fig = go.Figure()
-        for g, cs in grupos.items():
-            v = m[[c for c in cs if c in m]].sum(axis=1)
-            if v.abs().max() < 0.01:
-                continue
-            fig.add_trace(go.Bar(x=[x.date().replace(day=1) for x in v.index], y=v.values, name=g,
-                                 marker_color=colores[g], hovertemplate="%{y:+.2f} bn"))
-        tot = m["fbm_total"] if "fbm_total" in m else m.sum(axis=1)
-        fig.add_trace(go.Scatter(x=[x.date().replace(day=1) for x in tot.index], y=tot.values,
-                                 name="Variación de la base", mode="lines+markers",
-                                 line=dict(color="#222", width=2), hovertemplate="%{y:+.2f} bn"))
-        fig.update_layout(barmode="relative", height=380, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
-                          legend=dict(orientation="h", y=1.1, x=0), plot_bgcolor="rgba(0,0,0,0)",
-                          yaxis=dict(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)", zeroline=True))
-        _meses_es(fig, [x.date().replace(day=1) for x in m.index], cada=cada)
-        _graf(fig, width="stretch", key="liq_factores")
-        st.caption("Factores de explicación de la base monetaria, por mes (billones de $; el mes en curso, parcial). "
-                   "Positivo: el BCRA emitió pesos; negativo: los absorbió. Pases, LELIQ y LEFI fueron el canal "
-                   "entre los bancos y el BCRA hasta 2024-25; hoy están en cero y la base se mueve por las compras "
-                   "de dólares y el Tesoro.")
+        frec = "ME" if meses <= 12 else "QE"
+        m = f.resample(frec).sum() / 1e6
+        m = m[m.index.to_period("M" if frec == "ME" else "Q").start_time <= ult_dato]
+        m = m[m.index.to_period("M" if frec == "ME" else "Q").start_time >= pd.Timestamp(date(desde.year, desde.month, 1))]
+        if frec == "ME":
+            etiquetas = [f"{MESES_CORTO[x.month - 1]}-{x.year % 100:02d}" for x in m.index]
+        else:
+            etiquetas = [f"{(x.month - 1) // 3 + 1}T-{x.year % 100:02d}" for x in m.index]
+        etiquetas[-1] += "*"
+        filas = [  # (nombre, columnas, es subtotal)
+            ("FUENTES (qué crea o absorbe pesos)", None, "titulo"),
+            ("Compras de dólares", ["fbm_divisas_privado", "fbm_divisas_tesoro"], "grupo"),
+            ("   · al sector privado", ["fbm_divisas_privado"], ""),
+            ("   · al Tesoro", ["fbm_divisas_tesoro"], ""),
+            ("Tesoro", ["fbm_adelantos_tesoro", "fbm_utilidades", "fbm_resto_tesoro"], "grupo"),
+            ("   · adelantos transitorios", ["fbm_adelantos_tesoro"], ""),
+            ("   · utilidades del BCRA", ["fbm_utilidades"], ""),
+            ("   · resto (cuenta del Tesoro)", ["fbm_resto_tesoro"], ""),
+            ("Pases, LELIQ y LEFI", ["fbm_pases", "fbm_leliq", "fbm_intereses", "fbm_lefi"], "grupo"),
+            ("Redescuentos", ["fbm_redescuentos"], "grupo"),
+            ("Otros", ["fbm_lebac", "fbm_cuasimonedas", "fbm_otros"], "grupo"),
+            ("VARIACIÓN DE LA BASE MONETARIA", ["fbm_total"], "total"),
+            ("USOS (dónde quedaron)", None, "titulo"),
+            ("Billetes en poder del público", ["fbm_uso_publico"], "grupo"),
+            ("Billetes en los bancos", ["fbm_uso_bancos"], "grupo"),
+            ("Cuentas de los bancos en el BCRA", ["fbm_uso_ctacte"], "grupo"),
+        ]
+        datos, tipos = [], []
+        for nombre, cs, tipo in filas:
+            if cs is None:
+                datos.append([nombre] + [None] * (len(m) + 1))
+            else:
+                v = m[[c for c in cs if c in m]].sum(axis=1)
+                if tipo == "" and v.abs().max() < 0.005:
+                    continue  # subrubro siempre en cero
+                datos.append([nombre] + list(v.values) + [float(v.sum())])
+            tipos.append(tipo)
+        tabla = pd.DataFrame(datos, columns=["Billones de $"] + etiquetas + ["Total"])
+
+        def fmt(v):
+            return "" if v is None or pd.isna(v) else ("–" if abs(v) < 0.005 else f"{v:+.2f}".replace(".", ","))
+
+        vista = tabla.copy()
+        for c in vista.columns[1:]:
+            vista[c] = tabla[c].map(fmt)
+
+        def estilo(fila):
+            t = tipos[fila.name]
+            base = {"titulo": "font-weight:700; background-color:rgba(128,128,128,.10)",
+                    "total": "font-weight:700; border-top:1px solid #888",
+                    "grupo": "font-weight:600", "": "opacity:.75"}[t]
+            out = []
+            for c in fila.index:
+                v = tabla.loc[fila.name, c] if c != "Billones de $" else None
+                color = "" if v is None or pd.isna(v) or abs(v) < 0.005 else (f"color:{VERDE}" if v > 0 else f"color:{ROJO}")
+                out.append(f"{base};{color}")
+            return out
+        st.dataframe(vista.style.apply(estilo, axis=1), hide_index=True, width="stretch",
+                     height=min(36 * (len(vista) + 1) + 4, 640))
+        st.caption(("Por mes" if frec == "ME" else "Por trimestre") + ", en billones de $ (* período en curso, "
+                   "parcial). Verde: el BCRA emitió pesos; rojo: los absorbió. Las fuentes suman la variación de la "
+                   "base y los usos muestran dónde quedó. Pases, LELIQ y LEFI fueron el canal entre los bancos y el "
+                   "BCRA hasta 2024-25; hoy están en cero.")
 
     # ---- Depósitos y préstamos reales
     st.markdown("#### Depósitos y préstamos privados en términos reales")

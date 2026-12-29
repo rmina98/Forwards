@@ -69,6 +69,8 @@ VARIABLES_BCRA = {
     "fbm_total": 46, "fbm_divisas_privado": 47, "fbm_divisas_tesoro": 48, "fbm_adelantos_tesoro": 49,
     "fbm_utilidades": 50, "fbm_resto_tesoro": 51, "fbm_pases": 52, "fbm_leliq": 53, "fbm_redescuentos": 54,
     "fbm_intereses": 55, "fbm_lebac": 56, "fbm_cuasimonedas": 57, "fbm_lefi": 58, "fbm_otros": 59,
+    # usos: en qué se convirtió la variación de la base
+    "fbm_uso_publico": 60, "fbm_uso_bancos": 61, "fbm_uso_cheques": 62, "fbm_uso_ctacte": 63,
 }
 
 
