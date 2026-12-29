@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-29T16:10:21",
+ "corrida": "2026-12-29T16:30:10",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-24 = 24.5000 (536 datos)",
@@ -13,6 +13,10 @@
   "ipc.ia": "108 datos, último 2026-11-01 = 31.90",
   "ipc_nucleo.m": "119 datos, último 2026-11-01 = 1.40",
   "ipc_nucleo.ia": "108 datos, último 2026-11-01 = 29.20",
+  "ipc_regulados.m": "119 datos, último 2026-11-01 = 2.60",
+  "ipc_regulados.ia": "108 datos, último 2026-11-01 = 43.30",
+  "ipc_estacional.m": "119 datos, último 2026-11-01 = -0.40",
+  "ipc_estacional.ia": "108 datos, último 2026-11-01 = 27.10",
   "emae.m": "273 datos, último 2026-10-01 = -0.04",
   "emae.ia": "262 datos, último 2026-10-01 = -1.84",
   "mayoristas.m": "131 datos, último 2026-11-01 = 0.00",
@@ -32,7 +36,8 @@
   "canasta.m": "127 datos, último 2026-11-01 = 0.40",
   "canasta.ia": "116 datos, último 2026-11-01 = 35.00",
   "desempleo.nivel": "42 datos, último 2026-07-01 = 8.30",
-  "pobreza.nivel": "20 datos, último 2026-01-01 = 32.30"
+  "pobreza.nivel": "20 datos, último 2026-01-01 = 32.30",
+  "rubros": "420 filas, último 2026-11-01"
  },
  "calendarios": {
   "calendario_2sem2026": "ok (58979 bytes)",
@@ -40,5 +45,9 @@
   "calendario_1sem2027": "ok (51752 bytes)",
   "informes": 542
  },
- "token_indec": "cargado"
+ "token_indec": "cargado",
+ "rem": {
+  "historico": "ok (1680935 bytes)",
+  "tablas": "ya está la última (relevamiento-expectativas-mercado-tablas-2026-11.xlsx)"
+ }
 }
