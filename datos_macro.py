@@ -417,14 +417,29 @@ def bajar_rem(estado: dict, hoy: date | None = None):
             estado["tablas"] = f"error {nombre}: {e}"
 
 
-def leer_rem_historico(archivo: Path = ARCHIVO_REM_HISTORICO) -> pd.DataFrame:
-    """'Base de Datos Completa' del histórico del REM (una fila por relevamiento, variable y período)."""
+def leer_rem_historico(archivo: Path = ARCHIVO_REM_HISTORICO, top10: bool = True) -> pd.DataFrame:
+    """Histórico del REM (una fila por relevamiento, variable y período). top10=True: hoja del Top 10
+    (los que mejor pronostican), como usa el resto de la app; si no, la del total de participantes."""
     if not archivo.exists():
         return pd.DataFrame()
-    df = pd.read_excel(archivo, sheet_name="Base de Datos Completa", header=1)
+    hoja = "Base Completa TOP-10" if top10 else "Base de Datos Completa"
+    df = pd.read_excel(archivo, sheet_name=hoja, header=1)
     df["Fecha de pronóstico"] = pd.to_datetime(df["Fecha de pronóstico"], errors="coerce")
+    df["Período texto"] = df["Período"].astype(str)
     df["Período"] = pd.to_datetime(df["Período"], errors="coerce")
     return df.dropna(subset=["Fecha de pronóstico"])
+
+
+def rem_proximos_12m(hist: pd.DataFrame) -> tuple[date | None, float | None]:
+    """Inflación esperada para los próximos 12 meses (mediana) en el último relevamiento: (fecha, %)."""
+    if hist.empty:
+        return None, None
+    d = hist[(hist["Variable"] == "Precios minoristas (IPC nivel general; INDEC)")
+             & hist["Período texto"].str.contains("12 meses", na=False)]
+    if d.empty:
+        return None, None
+    u = d.sort_values("Fecha de pronóstico").iloc[-1]
+    return u["Fecha de pronóstico"].date(), float(u["Mediana"])
 
 
 def rem_esperado_mensual(hist: pd.DataFrame, bloque: str = "nivel general") -> pd.Series:

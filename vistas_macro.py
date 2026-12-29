@@ -47,7 +47,7 @@ def _datos(m_indec: float, m_cal: float, m_rem: float):
     rem = {}
     for clave, bloque in REM_BLOQUE.items():
         try:
-            rem[clave] = fw.load_rem_inflacion(bloque=bloque)[0]
+            rem[clave] = fw.load_rem_inflacion(top10=True, bloque=bloque)[0]
         except Exception:
             rem[clave] = pd.Series(dtype=float)
     try:
@@ -283,7 +283,7 @@ def vista_calendario():
                     p = date(int(m.group(2)), mes, 1)
                     e1, e2 = esperado_rem(rem, "ipc", p), esperado_rem(rem, "ipc_nucleo", p)
                     if e1 is not None:
-                        extra = f"REM espera {_pct2(e1)}" + (f" (núcleo {_pct2(e2)})" if e2 is not None else "")
+                        extra = f"REM Top 10 espera {_pct2(e1)}" + (f" (núcleo {_pct2(e2)})" if e2 is not None else "")
             cuando = "hoy" if f == hoy else _fecha_txt(f)
             items.append(f'<div class="it{" imp" if k else ""}"><div class="d">{cuando} · {HORA_INDEC}</div>'
                          f'<div class="n">{nombre}</div><div class="s">{per}{" · " + extra if extra else ""}</div></div>')
@@ -333,8 +333,9 @@ def _rem_hist(m_hist: float):
     import warnings
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        h = dm.leer_rem_historico()
-    return dm.rem_esperado_mensual(h, "nivel general"), dm.rem_esperado_mensual(h, "núcleo")
+        h = dm.leer_rem_historico(top10=True)
+    return (dm.rem_esperado_mensual(h, "nivel general"), dm.rem_esperado_mensual(h, "núcleo"),
+            dm.rem_proximos_12m(h))
 
 
 @st.cache_data(show_spinner=False)
@@ -415,18 +416,17 @@ def vista_inflacion():
     if ind.empty:
         st.warning("Todavía no están los datos del INDEC: los baja el robot 'Datos macro' de GitHub.")
         return
-    esp_gral, esp_nuc = _rem_hist(_mtime(dm.ARCHIVO_REM_HISTORICO))
+    esp_gral, esp_nuc, (f12, rem12) = _rem_hist(_mtime(dm.ARCHIVO_REM_HISTORICO))
     ipc_m, ipc_ia = _serie(ind, "ipc", "m"), _serie(ind, "ipc", "ia")
     nuc_m = _serie(ind, "ipc_nucleo", "m")
     ult = ipc_m.index[-1]
     sorp = (ipc_m - esp_gral.reindex(ipc_m.index)).dropna()
     sorp_n = (nuc_m - esp_nuc.reindex(nuc_m.index)).dropna()
     acum = (np.prod([1 + v / 100 for p, v in ipc_m.items() if p.year == ult.year]) - 1) * 100
-    rem12 = dm.serie_bcra("rem_12m")
 
     # ---- 1. Tarjetas
-    st.caption(f"Último dato: **{_periodo_txt(ult, 'ipc')}** (INDEC). Esperado: mediana del REM del BCRA "
-               "del mismo mes.")
+    st.caption(f"Último dato: **{_periodo_txt(ult, 'ipc')}** (INDEC). Esperado: REM del BCRA, Top 10 "
+               "(mediana), del relevamiento de ese mismo mes.")
     cajas = [
         _caja("IPC mensual", _pct(ipc_m.iloc[-1]), f"{_periodo_txt(ipc_m.index[-2], 'ipc')}: {_pct(ipc_m.iloc[-2])}",
               VERDE if ipc_m.iloc[-1] < ipc_m.iloc[-2] else ROJO),
@@ -442,9 +442,9 @@ def vista_inflacion():
         if ult in sorp_n.index:
             sub += f" · núcleo {f'{sorp_n.loc[ult]:+.2f}'.replace('.', ',')}"
         cajas.append(_caja("Sorpresa vs REM", f"{f'{s1:+.2f}'.replace('.', ',')} pp", sub, VERDE if s1 < 0 else ROJO))
-    if not rem12.empty:
-        cajas.append(_caja("REM próximos 12 meses", _pct(rem12.iloc[-1]),
-                           f"relevamiento {MESES_CORTO[rem12.index[-1].month - 1]}-{rem12.index[-1].year % 100}"))
+    if rem12 is not None:
+        cajas.append(_caja("REM Top 10 próx. 12 meses", _pct(rem12),
+                           f"relevamiento {MESES_CORTO[f12.month - 1]}-{f12.year % 100}"))
     cols = st.columns(len(cajas))
     for c, h in zip(cols, cajas):
         c.markdown(h, unsafe_allow_html=True)
@@ -457,7 +457,7 @@ def vista_inflacion():
     fig = go.Figure()
     fig.add_trace(go.Bar(x=list(pas.index), y=pas.values, name="IPC mensual", marker_color=AZUL,
                          hovertemplate="%{y:.1f}%"))
-    fig.add_trace(go.Bar(x=list(fut.index), y=fut.values, name="Esperado REM", marker_color="rgba(216,90,48,.25)",
+    fig.add_trace(go.Bar(x=list(fut.index), y=fut.values, name="Esperado REM Top 10", marker_color="rgba(216,90,48,.25)",
                          marker_line=dict(color=CORAL, width=1.5), hovertemplate="%{y:.2f}%"))
     n = nuc_m[nuc_m.index > desde]
     fig.add_trace(go.Scatter(x=list(n.index), y=n.values, name="Núcleo", mode="lines+markers",
@@ -465,35 +465,7 @@ def vista_inflacion():
     _meses_es(fig, list(pas.index) + list(fut.index))
     st.plotly_chart(_layout(fig), width="stretch", key="infl_pasado")
 
-    # ---- 3. Mercado vs REM
-    st.markdown("#### Mercado vs REM")
-    try:
-        p_rem = fw.archivo_rem()
-        mvr, f_px, lecap_larga = _mercado_vs_rem(
-            _mtime(fw.ruta_inputs()), _mtime(fw.CARPETA / fw.ARCHIVO_CIERRES), _mtime(dm.ARCHIVO_BCRA),
-            _mtime(p_rem) if p_rem else 0.0)
-    except Exception as e:
-        mvr = pd.DataFrame()
-        st.caption(f"No se pudo calcular: {e}")
-    if not mvr.empty:
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=list(mvr.vencimiento), y=mvr.tem_rem, name="REM (mismo tramo)", mode="lines",
-                                 line=dict(color=CORAL, width=2, dash="dot"), hovertemplate="%{y:.2f}%"))
-        for extra, nombre, simbolo in ((False, "Mercado (CER vs Lecaps)", "circle"),
-                                       (True, "Mercado, orientativo", "circle-open")):
-            d = mvr[mvr.extrapolado == extra]
-            if len(d):
-                fig.add_trace(go.Scatter(x=list(d.vencimiento), y=d.tem_mercado, name=nombre, mode="markers+text",
-                                         text=list(d.ticker), textposition="top center", textfont=dict(size=10),
-                                         marker=dict(size=10, color=AZUL, symbol=simbolo, line=dict(width=2, color=AZUL)),
-                                         hovertemplate="%{text}: %{y:.2f}%<extra></extra>"))
-        _meses_es(fig, [date(v.year, v.month, 1) for v in mvr.vencimiento], cada=6)
-        st.plotly_chart(_layout(fig), width="stretch", key="infl_mercado")
-        st.caption(f"Cierre del {f_px:%d/%m/%Y}. Cada punto: inflación mensual promedio que paga ese CER desde "
-                   "el último CER conocido hasta su vencimiento, contra la curva de Lecaps (Nelson-Siegel) en el "
-                   "mismo plazo. La línea: lo que espera el REM (mediana) para ese mismo tramo. Punto arriba de "
-                   "la línea = el mercado cubre más inflación que el REM (CER caro vs REM). Puntos huecos: "
-                   f"vencen después de la Lecap más larga ({lecap_larga}), usan la tasa del extremo de la curva.")
+    # ---- 3. Mercado vs REM: sacado por ahora (pocos puntos); _mercado_vs_rem queda para más adelante
 
     # ---- 4. Núcleo, regulados y estacionales
     c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
@@ -557,6 +529,6 @@ def vista_inflacion():
     fig.update_yaxes(ticksuffix=" pp", zeroline=True, zerolinecolor="rgba(128,128,128,.6)")
     st.plotly_chart(_layout(fig, 300, pct=False), width="stretch", key="infl_sorp")
     n12 = sorp.iloc[-12:]
-    st.caption(f"Dato − mediana del REM de ese mismo mes. Verde: salió por debajo de lo esperado. En los últimos "
+    st.caption(f"Dato − REM Top 10 (mediana) de ese mismo mes. Verde: salió por debajo de lo esperado. En los últimos "
                f"12 meses la sorpresa promedio fue {f'{n12.mean():+.2f}'.replace('.', ',')} pp "
                f"({int((n12 < 0).sum())} de {len(n12)} por debajo).")
