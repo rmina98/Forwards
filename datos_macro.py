@@ -415,3 +415,26 @@ def bajar_rem(estado: dict, hoy: date | None = None):
             break
         except Exception as e:
             estado["tablas"] = f"error {nombre}: {e}"
+
+
+def leer_rem_historico(archivo: Path = ARCHIVO_REM_HISTORICO) -> pd.DataFrame:
+    """'Base de Datos Completa' del histórico del REM (una fila por relevamiento, variable y período)."""
+    if not archivo.exists():
+        return pd.DataFrame()
+    df = pd.read_excel(archivo, sheet_name="Base de Datos Completa", header=1)
+    df["Fecha de pronóstico"] = pd.to_datetime(df["Fecha de pronóstico"], errors="coerce")
+    df["Período"] = pd.to_datetime(df["Período"], errors="coerce")
+    return df.dropna(subset=["Fecha de pronóstico"])
+
+
+def rem_esperado_mensual(hist: pd.DataFrame, bloque: str = "nivel general") -> pd.Series:
+    """Para cada mes M, la mediana del último REM que lo pronosticó antes del dato (el relevamiento
+    de fines de M). bloque: 'nivel general' o 'núcleo'. Valores en %."""
+    if hist.empty:
+        return pd.Series(dtype=float)
+    var = "Precios minoristas (IPC nivel general; INDEC)" if bloque == "nivel general" \
+        else "Precios minoristas (IPC núcleo; INDEC)"
+    d = hist[(hist["Variable"] == var) & (hist["Referencia"] == "var. % mensual")].dropna(subset=["Período"])
+    d = d[d["Fecha de pronóstico"] <= d["Período"] + pd.offsets.MonthEnd(0)]
+    d = d.sort_values("Fecha de pronóstico").groupby("Período").last()
+    return pd.Series(d["Mediana"].to_numpy(dtype=float), index=[p.date() for p in d.index]).sort_index()

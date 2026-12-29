@@ -146,11 +146,16 @@ def cer_conocido(df_indice, f_corte):
     return f_u, c_u
 
 def calcular_be_cer(ticker_lec, ticker_cer, p_lec, p_cer, f_op, df_lec, df_cer, df_indice, feriados,
-                    plazo_t=1, modo_historico=True):
+                    plazo_t=1, modo_historico=True, tir_fija=None):
     """
     modo_historico=True : el CER conocido en f_op se limita por la regla de publicación del IPC.
     modo_historico=False: simulación "hoy": se usa todo el CER cargado en el Excel.
+    tir_fija: si se pasa (TEA), se usa en lugar de la TIR de una Lecap (ticker_lec y p_lec se ignoran);
+              sirve para comparar cada CER contra la curva de Lecaps en su mismo plazo.
     """
+    if tir_fija is not None:
+        return _be_cer_con_tir(ticker_cer, p_cer, f_op, df_cer, df_indice, feriados, plazo_t,
+                               modo_historico, tir_fija)
     if pd.isna(p_lec) or pd.isna(p_cer) or p_lec <= 0 or p_cer <= 0:
         return None
 
@@ -179,7 +184,18 @@ def calcular_be_cer(ticker_lec, ticker_cer, p_lec, p_cer, f_op, df_lec, df_cer, 
 
     rend_lec = (vpv_lec / p_lec) - 1.0
     tir_lec = ((1.0 + rend_lec) ** (365.0 / dias_cartera_lec)) - 1.0
+    return _parte_cer(row_cer, p_cer, f_op, f_liq, df_indice, feriados, modo_historico, tir_lec, vpv_lec)
 
+
+def _be_cer_con_tir(ticker_cer, p_cer, f_op, df_cer, df_indice, feriados, plazo_t, modo_historico, tir_fija):
+    if pd.isna(p_cer) or p_cer <= 0 or pd.isna(tir_fija):
+        return None
+    row_cer = df_cer[df_cer['Ticker'].str.strip().str.upper() == ticker_cer].iloc[0]
+    f_liq = calcular_fecha_liq(f_op, plazo_t, feriados)
+    return _parte_cer(row_cer, p_cer, f_op, f_liq, df_indice, feriados, modo_historico, tir_fija, np.nan)
+
+
+def _parte_cer(row_cer, p_cer, f_op, f_liq, df_indice, feriados, modo_historico, tir_lec, vpv_lec):
     # --- LECER ---
     f_vto_cer = pd.to_datetime(row_cer['Vencimiento']).date()
     f_cobro_cer = proximo_habil(f_vto_cer, feriados)
