@@ -250,6 +250,27 @@ def _serie_completa(ind: pd.DataFrame, clave: str, clave_ui: str):
     _graf(fig, width="stretch", key=f"serie_{clave_ui}_{clave}")
 
 
+def _items_proximos(prox: pd.DataFrame, rem: dict, hoy: date) -> str:
+    """Tarjetitas de las próximas publicaciones (con lo que espera el REM para el IPC)."""
+    items = []
+    for f, inf, k in zip(prox.fecha, prox.informe, prox.indicador):
+        nombre = CORTO.get(k) or inf.split(".")[0][:60]
+        per = _periodo_del_informe(inf)
+        extra = ""
+        if k == "ipc":
+            m = re.match(r"(\w+) de (\d{4})", per)
+            if m:
+                mes = [x.lower() for x in dm.MESES].index(m.group(1).lower()) + 1
+                p = date(int(m.group(2)), mes, 1)
+                e1, e2 = esperado_rem(rem, "ipc", p), esperado_rem(rem, "ipc_nucleo", p)
+                if e1 is not None:
+                    extra = f"REM Top 10 espera {_pct2(e1)}" + (f" (núcleo {_pct2(e2)})" if e2 is not None else "")
+        cuando = "hoy" if f == hoy else _fecha_txt(f)
+        items.append(f'<div class="it{" imp" if k else ""}"><div class="d">{cuando} · {HORA_INDEC}</div>'
+                     f'<div class="n">{nombre}</div><div class="s">{per}{" · " + extra if extra else ""}</div></div>')
+    return "".join(items)
+
+
 # ---------------------------------------------------------------- sección
 def vista_calendario():
     st.markdown(CSS, unsafe_allow_html=True)
@@ -281,23 +302,8 @@ def vista_calendario():
     if prox.empty:
         st.caption("No hay publicaciones en ese período.")
     else:
-        items = []
-        for f, inf, k in zip(prox.fecha, prox.informe, prox.indicador):
-            nombre = CORTO.get(k) or inf.split(".")[0][:60]
-            per = _periodo_del_informe(inf)
-            extra = ""
-            if k == "ipc":
-                m = re.match(r"(\w+) de (\d{4})", per)
-                if m:
-                    mes = [x.lower() for x in dm.MESES].index(m.group(1).lower()) + 1
-                    p = date(int(m.group(2)), mes, 1)
-                    e1, e2 = esperado_rem(rem, "ipc", p), esperado_rem(rem, "ipc_nucleo", p)
-                    if e1 is not None:
-                        extra = f"REM Top 10 espera {_pct2(e1)}" + (f" (núcleo {_pct2(e2)})" if e2 is not None else "")
-            cuando = "hoy" if f == hoy else _fecha_txt(f)
-            items.append(f'<div class="it{" imp" if k else ""}"><div class="d">{cuando} · {HORA_INDEC}</div>'
-                         f'<div class="n">{nombre}</div><div class="s">{per}{" · " + extra if extra else ""}</div></div>')
-        st.markdown(f'<div class="tl">{"".join(items)}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="tl">{_items_proximos(prox, rem, hoy)}</div>', unsafe_allow_html=True)
+
     st.caption("Fuente: calendario de difusión del INDEC (se actualiza solo cada semestre). Los informes "
                "del INDEC salen a las 16:00.")
 
@@ -1194,3 +1200,196 @@ def vista_liquidez():
                f"móvil de 30 días (para sacar el ruido de fin de mes y aguinaldo); base 100 = "
                f"{desde:%d/%m/%Y}. Vista = cuentas corrientes y cajas de ahorro. M2 privado: "
                f"{_pct(m2.iloc[-1])} interanual (nominal)." if len(m2) else "")
+
+
+# ---------------------------------------------------------------- Resumen
+def _ir_a(seccion: str):
+    st.session_state["seccion_Macro"] = seccion
+
+
+def _flecha(a, b_, dec: int = 1, suf: str = "%", pp: bool = False) -> str:
+    """'▲ 0,3 pp' / '▼ 1,2%' contra un valor anterior."""
+    if a is None or b_ is None or pd.isna(a) or pd.isna(b_):
+        return ""
+    d = (a - b_) if pp else (a / b_ - 1) * 100
+    if round(d, dec) == 0:
+        return "= sin cambios"
+    return f"{'▲' if d > 0 else '▼'} {_num(abs(d), dec)}{' pp' if pp else suf}"
+
+
+def _spark(series: list, tipo: str = "linea", colores=None, ref: float | None = None):
+    """Minigráfico de la tarjeta: líneas (diarias) o barras (mensuales, la última resaltada)."""
+    fig = go.Figure()
+    colores = colores or [AZUL, CORAL]
+    for i, s in enumerate(series):
+        s = s.dropna()
+        x = list(s.index)
+        if tipo == "barras":
+            c = [VERDE if v >= 0 else ROJO for v in s.values] if colores == "signo" else \
+                [GRIS] * (len(s) - 1) + [AZUL]
+            fig.add_trace(go.Bar(x=x, y=s.values, marker_color=c, hoverinfo="skip"))
+        else:
+            fig.add_trace(go.Scatter(x=x, y=s.values, mode="lines", hoverinfo="skip",
+                                     line=dict(color=colores[i % len(colores)], width=1.8 if i == 0 else 1.2,
+                                               dash=None if i == 0 else "dot")))
+    if ref is not None:
+        fig.add_hline(y=ref, line=dict(color="rgba(128,128,128,.5)", width=1, dash="dot"))
+    fig.update_layout(height=70, margin=dict(l=0, r=0, t=2, b=0), showlegend=False, bargap=0.25,
+                      xaxis=dict(visible=False, fixedrange=True), yaxis=dict(visible=False, fixedrange=True),
+                      plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
+    return fig
+
+
+def _tarjeta_resumen(col, grupo: str, titulo: str, valor: str, sub: str, color: str, fig, destino: str, key: str,
+                     fecha: str = ""):
+    with col.container(border=True):
+        st.markdown(f'<div class="card-h"><span>{grupo}</span><span>{fecha}</span></div>'
+                    f'<div style="font-size:.95rem;font-weight:600">{titulo}</div>'
+                    f'<div style="font-size:1.75rem;font-weight:700;line-height:1.2;color:{color}">{valor}</div>'
+                    f'<div style="font-size:.8rem;opacity:.75;min-height:2.4em">{sub}</div>', unsafe_allow_html=True)
+        if fig is not None:
+            _graf(fig, width="stretch", config={"displayModeBar": False, "staticPlot": True}, key=f"res_{key}")
+        st.button(f"Ver {destino} →", key=f"ir_{key}", on_click=_ir_a, args=(destino,), type="tertiary")
+
+
+def vista_resumen():
+    st.markdown(CSS, unsafe_allow_html=True)
+    ind, cal, rem, _ = cargar()
+    b, _itc = _datos_dolar(_mtime(dm.ARCHIVO_BCRA), _mtime(dm.ARCHIVO_ITCRM))
+    _, _, com = _datos_actividad(_mtime(dm.ARCHIVO_INDEC), _mtime(dm.ARCHIVO_EMAE_SECTORES),
+                                 _mtime(dm.ARCHIVO_COMERCIO))
+    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    if ind.empty or b.empty:
+        st.warning("Todavía no están los datos macro: los baja el robot 'Datos macro' de GitHub.")
+        return
+    col = lambda c: b[c].dropna() if c in b else pd.Series(dtype=float)
+    hace_1a = lambda s: s[s.index >= (s.index[-1] - timedelta(days=365))] if len(s) else s
+    st.caption("Último dato de cada indicador. Flechas: contra el dato anterior (verde = mejor, rojo = peor). "
+               "Minigráficos: últimos 12 meses.")
+
+    fila1, fila2 = st.columns(4), st.columns(4)
+
+    # ---- Precios: IPC y sorpresa
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        hist = dm.leer_rem_historico(top10=True)
+    esp = dm.rem_esperado_mensual(hist, "nivel general")
+    ipc_m, ipc_ia = _serie(ind, "ipc", "m"), _serie(ind, "ipc", "ia")
+    u = ipc_m.index[-1]
+    sub = f"interanual {_pct(ipc_ia.iloc[-1])} · {_flecha(ipc_m.iloc[-1], ipc_m.iloc[-2], pp=True)} vs mes ant."
+    color = VERDE if ipc_m.iloc[-1] < ipc_m.iloc[-2] else ROJO if ipc_m.iloc[-1] > ipc_m.iloc[-2] else "inherit"
+    if u in esp.index:
+        sorp = ipc_m.iloc[-1] - esp.loc[u]
+        sub = f"REM Top 10 esperaba {_pct2(esp.loc[u])} → sorpresa {f'{sorp:+.2f}'.replace('.', ',')} pp<br>" + \
+              f"interanual {_pct(ipc_ia.iloc[-1])}"
+        color = VERDE if sorp < 0 else ROJO if sorp > 0 else "inherit"
+    _tarjeta_resumen(fila1[0], "Precios · INDEC", f"IPC {_periodo_txt(u, 'ipc')}", _pct(ipc_m.iloc[-1]), sub, color,
+                     _spark([ipc_m.iloc[-12:]], "barras"), "Inflación", "ipc")
+
+    # ---- Precios: REM 12 meses (cómo vienen cambiando las expectativas)
+    d12 = hist[(hist["Variable"] == "Precios minoristas (IPC nivel general; INDEC)")
+               & hist["Período texto"].str.contains("12 meses", na=False)] if not hist.empty else hist
+    if len(d12):
+        r12 = d12.sort_values("Fecha de pronóstico").groupby("Fecha de pronóstico")["Mediana"].last().astype(float)
+        r12.index = [x.date() for x in r12.index]
+        f12 = r12.index[-1]
+        ant = r12.iloc[-2] if len(r12) > 1 else None
+        _tarjeta_resumen(fila1[1], "Precios · REM BCRA", "Inflación esperada 12 meses", _pct(r12.iloc[-1]),
+                         f"Top 10, relevamiento {MESES_CORTO[f12.month - 1]}-{f12.year % 100}<br>"
+                         f"{_flecha(r12.iloc[-1], ant, pp=True)} vs relevamiento anterior",
+                         VERDE if ant is not None and r12.iloc[-1] < ant else ROJO if ant is not None and r12.iloc[-1] > ant
+                         else "inherit", _spark([r12.iloc[-12:]]), "Inflación", "rem12")
+
+    # ---- Dólar: mayorista vs techo
+    may, techo = col("tc_mayorista"), col("banda_superior")
+    if len(may):
+        f, v = may.index[-1], float(may.iloc[-1])
+        t = techo.loc[:f]
+        dist = (float(t.iloc[-1]) / v - 1) * 100 if len(t) else None
+        mes_ant = may[may.index < date(f.year, f.month, 1)]
+        sub = (f"a {_num(dist, 1)}% del techo ($ {_num(float(t.iloc[-1]), 0)})<br>" if dist is not None else "") + \
+              (f"en el mes: {_flecha(v, float(mes_ant.iloc[-1]))}" if len(mes_ant) else "")
+        _tarjeta_resumen(fila1[2], "Dólar · BCRA", "Mayorista y banda", f"$ {_num(v, 0)}", sub,
+                         "inherit" if dist is None else VERDE if dist > 5 else ROJO,
+                         _spark([hace_1a(may), hace_1a(techo.loc[:f])], colores=[AZUL, ROJO]), "Dólar", "may",
+                         f"{f:%d/%m}")
+
+    # ---- Dólar: reservas y compras
+    res, comp = col("reservas"), col("compras_divisas")
+    if len(res):
+        f, r = res.index[-1], float(res.iloc[-1])
+        r_mes = res[res.index < date(f.year, f.month, 1)]
+        sub = f"en el mes: {f'{r - float(r_mes.iloc[-1]):+,.0f}'.replace(',', '.')} M" if len(r_mes) else ""
+        color = VERDE if len(r_mes) and r > float(r_mes.iloc[-1]) else ROJO if len(r_mes) else "inherit"
+        if len(comp):
+            uc = comp.index[-1]
+            c_mes = comp[comp.index >= date(uc.year, uc.month, 1)].sum()
+            c_anio = comp[comp.index >= date(uc.year, 1, 1)].sum()
+            sub += f"<br>compras {MESES_CORTO[uc.month - 1]}: US$ {_num(c_mes)} M · {uc.year}: US$ {_num(c_anio)} M"
+        _tarjeta_resumen(fila1[3], "Dólar · BCRA", "Reservas brutas", f"US$ {_num(r)} M", sub, color,
+                         _spark([hace_1a(res)]), "Dólar", "res", f"{f:%d/%m}")
+
+    # ---- Actividad: EMAE
+    em_m, em_ia = _serie(ind, "emae", "m"), _serie(ind, "emae", "ia")
+    if len(em_m):
+        ue, x = em_m.index[-1], float(em_m.iloc[-1])
+        _tarjeta_resumen(fila2[0], "Actividad · INDEC", f"EMAE {_periodo_txt(ue, 'emae')}", _pct(x, signo=True),
+                         f"mensual desestacionalizado<br>interanual {_pct(em_ia.iloc[-1], signo=True)}",
+                         VERDE if x > 0.05 else ROJO if x < -0.05 else "inherit",
+                         _spark([em_m.iloc[-12:]], "barras", colores="signo"), "Actividad", "emae")
+
+    # ---- Actividad: balanza comercial
+    if not com.empty:
+        tot = com.groupby(["periodo", "flujo"]).valor.sum().unstack()
+        saldo = (tot.expo - tot.impo) / 1e6
+        ub = saldo.index[-1]
+        acum = saldo[[p.year == ub.year for p in saldo.index]].sum()
+        ant = saldo[[p.year == ub.year - 1 and p.month <= ub.month for p in saldo.index]].sum()
+        _tarjeta_resumen(fila2[1], "Actividad · INDEC", f"Balanza comercial {_periodo_txt(ub, 'ipc')}",
+                         f"US$ {_num(saldo.iloc[-1])} M",
+                         f"acumulado {ub.year}: US$ {_num(acum)} M<br>mismo período {ub.year - 1}: US$ {_num(ant)} M",
+                         VERDE if saldo.iloc[-1] > 0 else ROJO, _spark([saldo.iloc[-12:]], "barras", colores="signo"),
+                         "Actividad", "bal")
+
+    # ---- Liquidez: pases y call
+    pas, call = col("pases_1d_tasa"), col("baibar_tasa")
+    if len(pas):
+        f = pas.index[-1]
+        p30 = _hace_n(pas, 30)
+        c30 = _hace_n(call, 30) if len(call) else None
+        val = f"{_pct(pas.iloc[-1])} / {_pct(call.iloc[-1]) if len(call) else '—'}"
+        sub = (f"pases / call BAIBAR, tasa a 1 día<br>hace 30 días: {_pct(p30)} / {_pct(c30)}")
+        _tarjeta_resumen(fila2[2], "Liquidez · BCRA", "Tasas a 1 día", val, sub, "inherit",
+                         _spark([hace_1a(pas), hace_1a(call)], colores=[AZUL, "#1D9E75"]), "Liquidez", "pases",
+                         f"{f:%d/%m}")
+
+    # ---- Liquidez: depósitos y préstamos reales
+    cer = col("cer")
+    dep, pre = col("dep_privados"), col("prestamos_privados")
+    if len(dep) and len(pre) and len(cer):
+        def real(s):
+            c = cer.reindex(s.index).ffill()
+            return (s * float(cer.loc[:s.index[-1]].iloc[-1]) / c).dropna()
+
+        def prom30(s):
+            x = pd.Series(s.to_numpy(), index=pd.to_datetime(list(s.index))).rolling("30D").mean()
+            return pd.Series(x.to_numpy(), index=s.index)
+        dr, pr = prom30(real(dep)), prom30(real(pre))
+        vd, vp = (dr.iloc[-1] / _hace_n(dr, 30) - 1) * 100, (pr.iloc[-1] / _hace_n(pr, 30) - 1) * 100
+        b100 = lambda s: hace_1a(s) / float(hace_1a(s).iloc[0]) * 100
+        _tarjeta_resumen(fila2[3], "Liquidez · BCRA", "Depósitos / préstamos reales",
+                         f"{_pct(vd, signo=True)} / {_pct(vp, signo=True)}",
+                         "privados en pesos, prom. 30 días<br>vs mes anterior, a pesos de hoy (CER)",
+                         VERDE if vd > 0 and vp > 0 else ROJO if vd < 0 and vp < 0 else "inherit",
+                         _spark([b100(dr), b100(pr)], colores=[AZUL, "#1D9E75"]), "Liquidez", "dep",
+                         f"{dr.index[-1]:%d/%m}")
+
+    # ---- Lo que viene
+    st.markdown("#### Lo que viene")
+    prox = cal[(cal.fecha >= hoy) & (cal.indicador != "")].head(4) if not cal.empty else cal
+    if prox.empty:
+        st.caption("No hay publicaciones cargadas en el calendario.")
+    else:
+        st.markdown(f'<div class="tl">{_items_proximos(prox, rem, hoy)}</div>', unsafe_allow_html=True)
+        st.button("Ver el calendario completo →", key="ir_cal", on_click=_ir_a, args=("Calendario",), type="tertiary")

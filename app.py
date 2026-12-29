@@ -82,12 +82,12 @@ venc_hd = hd.set_index("ticker").vencimiento
 # Dos niveles: área (Renta fija, Macro, ...) → sección. Solo se calcula la sección elegida.
 AREAS = {
     "Renta fija": ["Monitor", "Forwards", "Curvas", "Break-even", "Swap", "Opción duales", "Canje MEP/Cable"],
-    "Macro": ["Calendario", "Inflación", "Dólar", "Actividad", "Liquidez"],
+    "Macro": ["Resumen", "Calendario", "Inflación", "Dólar", "Actividad", "Liquidez"],
 }
 ICONOS_AREA = {"Renta fija": "📈", "Macro": "🌎"}
-ICONOS_SECCION = {"Calendario": "📅", "Inflación": "🔥", "Dólar": "💵", "Actividad": "🏭", "Liquidez": "💧", "Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
+ICONOS_SECCION = {"Resumen": "🧭", "Calendario": "📅", "Inflación": "🔥", "Dólar": "💵", "Actividad": "🏭", "Liquidez": "💧", "Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
                   "Opción duales": "🎯", "Canje MEP/Cable": "💱"}
-TITULOS = {"Calendario": "Calendario y datos del INDEC", "Inflación": "Inflación", "Dólar": "Dólar, reservas y tipo de cambio real", "Actividad": "Actividad, salarios, consumo y sector externo", "Liquidez": "Liquidez del sistema", "Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
+TITULOS = {"Resumen": "Resumen macro", "Calendario": "Calendario y datos del INDEC", "Inflación": "Inflación", "Dólar": "Dólar, reservas y tipo de cambio real", "Actividad": "Actividad, salarios, consumo y sector externo", "Liquidez": "Liquidez del sistema", "Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
            "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
            "Monitor": "Monitor de pesos", "Break-even": "Break-evens", "Swap": "Swap entre bonos"}
 
@@ -132,7 +132,9 @@ seccion = selector("Sección", AREAS[area], "seccion" if area == "Renta fija" el
 if area == "Macro":  # no necesita precios de 1816: se dibuja y termina acá
     import vistas_macro as vm
     st.subheader(f"{ICONOS_SECCION[seccion]} {TITULOS[seccion]}")
-    if seccion == "Calendario":
+    if seccion == "Resumen":
+        vm.vista_resumen()
+    elif seccion == "Calendario":
         vm.vista_calendario()
     elif seccion == "Inflación":
         vm.vista_inflacion()
