@@ -1066,7 +1066,7 @@ def vista_liquidez():
     g1, g2 = st.columns(2)
     with g1:
         st.markdown("#### Dónde tienen los pesos los bancos")
-        dep = col("dep_pesos_total")
+        dep = rec(col("dep_pesos_total"))
         fig = go.Figure()
         for c, nombre, color in (("titulos_bancos", "Títulos (Lecaps, bonos)", CORAL),
                                  ("prestamos_total", "Préstamos", "#1D9E75"),
@@ -1078,9 +1078,9 @@ def vista_liquidez():
         fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
                           legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
                           yaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", rangemode="tozero"))
-        _meses_es(fig, sorted({date(x.year, x.month, 1) for x in dep.index}), cada=6)
+        _meses_es(fig, sorted({date(x.year, x.month, 1) for x in dep.index}), cada=cada if meses <= 6 else cada + 1)
         _graf(fig, width="stretch", key="liq_bancos")
-        st.caption("Como % de los depósitos en pesos (sector público y privado), desde 2024. Se ve el cambio de "
+        st.caption("Como % de los depósitos en pesos (sector público y privado). Con 2 años se ve el cambio de "
                    "régimen: los bancos pasaron de tener casi todo en títulos y pases a prestarle al sector privado. "
                    "Si encajes y títulos suben y los préstamos bajan, los bancos se están cubriendo.")
     with g2:
@@ -1109,7 +1109,9 @@ def vista_liquidez():
     if not f.empty:
         f.index = pd.to_datetime(list(f.index))
         m = f.resample("ME").sum() / 1e6
-        m = m[m.index <= pd.Timestamp(f.dropna(how="all").index.max())]
+        ult_dato = f.dropna(how="all").index.max()
+        m = m[m.index.to_period("M").start_time <= ult_dato]  # incluye el mes en curso (parcial)
+        m = m[m.index >= pd.Timestamp(date(desde.year, desde.month, 1))]
         grupos = {"Compras de dólares": ["fbm_divisas_privado", "fbm_divisas_tesoro"],
                   "Tesoro": ["fbm_adelantos_tesoro", "fbm_utilidades", "fbm_resto_tesoro"],
                   "Pases, LELIQ y LEFI": ["fbm_pases", "fbm_leliq", "fbm_intereses", "fbm_lefi"],
@@ -1131,7 +1133,7 @@ def vista_liquidez():
         fig.update_layout(barmode="relative", height=380, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
                           legend=dict(orientation="h", y=1.1, x=0), plot_bgcolor="rgba(0,0,0,0)",
                           yaxis=dict(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)", zeroline=True))
-        _meses_es(fig, [x.date().replace(day=1) for x in m.index], cada=3)
+        _meses_es(fig, [x.date().replace(day=1) for x in m.index], cada=cada)
         _graf(fig, width="stretch", key="liq_factores")
         st.caption("Factores de explicación de la base monetaria, por mes (billones de $; el mes en curso, parcial). "
                    "Positivo: el BCRA emitió pesos; negativo: los absorbió. Pases, LELIQ y LEFI fueron el canal "
