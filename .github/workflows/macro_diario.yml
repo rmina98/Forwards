@@ -1,4 +1,4 @@
-name: Datos macro (BCRA)
+name: Datos macro (BCRA e INDEC)
 
 on:
   schedule:
@@ -32,13 +32,12 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar dependencias
-        run: pip install pandas requests
+        run: pip install pandas requests pdfplumber
 
-      - name: Bajar series del BCRA
+      - name: Bajar BCRA, INDEC y calendario
         env:
           INDEC_API_TOKEN: ${{ secrets.INDEC_API_TOKEN }}
           DESDE: ${{ inputs.desde }}
-          EXPLORAR: ${{ github.event_name == 'push' && '1' || '0' }}
         run: python actualizar_macro.py --desde "${DESDE:-2024-01-01}"
 
       - name: Guardar en el repo
@@ -46,7 +45,7 @@ jobs:
           git config user.name "datos-macro-bot"
           git config user.email "actions@users.noreply.github.com"
           git add bcra.csv macro_estado.json
-          git add indec_muestra.json indec_calendario_*.pdf 2>/dev/null || true
+          git add indec.csv calendario_indec.csv indec_calendario_*.pdf 2>/dev/null || true
           git diff --cached --quiet && echo "Sin cambios" && exit 0
           git commit -m "Datos BCRA $(TZ=America/Argentina/Buenos_Aires date +%Y-%m-%d)"
           git pull --rebase

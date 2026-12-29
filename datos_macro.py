@@ -142,3 +142,207 @@ def indec(tabla: str, token: str | None = None, max_filas: int | None = None, **
             break
         offset += 1000
     return pd.DataFrame(filas)
+
+
+# ---------------------------------------------------------------- INDEC: indicadores principales
+# Cada indicador: tabla de la API, filtros comunes y, por medida, filtros propios.
+# Medidas: "m" = variación mensual (desestacionalizada si existe), "ia" = interanual, "nivel" = tasa.
+# "bueno": qué dirección es buena noticia ("baja" para precios, "sube" para actividad).
+INDICADORES_INDEC = {
+    "ipc": dict(nombre="Inflación (IPC)", tabla="ipc_nacional", bueno="baja",
+                base={"region": "Nacional", "descripcion": "Nivel General"},
+                medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "ipc_nucleo": dict(nombre="Inflación núcleo", tabla="ipc_nacional", bueno="baja",
+                       base={"region": "Nacional", "descripcion": "Núcleo"},
+                       medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "emae": dict(nombre="Actividad (EMAE)", tabla="estimador-mensual-de-actividad-economica-nivel-general",
+                 bueno="sube", base={},
+                 medidas={"m": {"tipo_de_indicador_descripcion": "Var % mensual serie desestacionalizada"},
+                          "ia": {"tipo_de_indicador_descripcion": "Var % interanual serie original"}}),
+    "mayoristas": dict(nombre="Precios mayoristas (IPIM)", tabla="sipm_precios_mayoristas", bueno="baja",
+                       base={"indicador": "IPIM", "nivel": "Nivel general"},
+                       medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "salarios": dict(nombre="Salarios", tabla="indice_salarios", bueno="sube",
+                     base={"descripcion": "Nivel general"},
+                     medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "ipi": dict(nombre="Industria (IPI manufacturero)", tabla="ipi_manufacturero", bueno="sube",
+                base={"descripcion": "IPI Manufacturero - Nivel general"},
+                medidas={"m": {"serie": "Serie desestacionalizada", "tipo_de_indicador": "Variación intermensual"},
+                         "ia": {"serie": "Serie original", "tipo_de_indicador": "Variación interanual"}}),
+    "supermercados": dict(nombre="Ventas en supermercados", tabla="encuesta_supermercados", bueno="sube",
+                          base={"jurisdiccion_nom": "Total del país", "grupo_de_articulos": "Todos",
+                                "canal_de_venta": "Todos", "medio_de_pago": "Todos",
+                                "tipo_de_precios": "Precios Constantes"},
+                          medidas={"m": {"serie": "Desestacionalizada",
+                                         "tipo_de_indicador": "Variación porcentual intermensual"},
+                                   "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"}}),
+    "autoservicios": dict(nombre="Ventas en mayoristas", tabla="encuesta_autoservicios", bueno="sube",
+                          base={"area_geografica_nom": "Total del país", "grupo_de_articulos": "Todos",
+                                "canal_de_venta": "Todos", "medio_de_pago": "Todos",
+                                "tipo_de_precios": "Precios Constantes"},
+                          medidas={"m": {"serie": "Desestacionalizada",
+                                         "tipo_de_indicador": "Variación porcentual intermensual"},
+                                   "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"}}),
+    "shoppings": dict(nombre="Ventas en shoppings", tabla="centros_compras", bueno="sube",
+                      base={"area_geografica_nom": "Total del país", "rubro": "Todos",
+                            "tipo_de_precios": "Precios Constantes"},
+                      medidas={"m": {"serie": "Desestacionalizada",
+                                     "tipo_de_indicador": "Variación porcentual intermensual"},
+                               "ia": {"serie": "Original", "tipo_de_indicador": "Variación porcentual interanual"}}),
+    "icc": dict(nombre="Costo de la construcción (ICC)", tabla="icc_precios_construccion", bueno="baja",
+                base={"descripcion": "Nivel general"},
+                medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "canasta": dict(nombre="Canasta básica total (CBT)", tabla="valorizacion_canastas_cba_cbt", bueno="baja",
+                    base={"nivel": "Adulto equivalente", "codigo": "CBT"},
+                    medidas={"m": {"tipo_de_indicador": "v_m"}, "ia": {"tipo_de_indicador": "v_ia"}}),
+    "desempleo": dict(nombre="Desocupación (EPH)", tabla="mercado_trabajo_eph", bueno="baja", base={},
+                      columna="tasa_de_desocupacion", medidas={"nivel": {}}),
+    "pobreza": dict(nombre="Pobreza (personas, EPH)", tabla="pobreza_eph", bueno="baja", base={},
+                    columna="tasa_pobreza_personas", medidas={"nivel": {}}),
+}
+ARCHIVO_INDEC = CARPETA / "indec.csv"
+
+
+def _periodo_a_fecha(p) -> date | None:
+    """'202611' → 1-nov-2026 · '20263T' → 1-jul-2026 (inicio del trimestre) · '20261S' → 1-ene-2026."""
+    p = str(p).strip().split(".")[0]
+    try:
+        if p.endswith("T"):
+            return date(int(p[:4]), 3 * int(p[4]) - 2, 1)
+        if p.endswith("S"):
+            return date(int(p[:4]), 6 * int(p[4]) - 5, 1)
+        return date(int(p[:4]), int(p[4:6]), 1)
+    except (ValueError, IndexError):
+        return None
+
+
+def descargar_indec(token: str | None = None, estado: dict | None = None) -> pd.DataFrame:
+    """Series principales del INDEC en formato largo: indicador, medida, periodo, valor."""
+    estado = estado if estado is not None else {}
+    filas = []
+    for clave, cfg in INDICADORES_INDEC.items():
+        for medida, filtros in cfg["medidas"].items():
+            q = {k: f"eq.{v}" for k, v in {**cfg["base"], **filtros}.items()}
+            try:
+                df = indec(cfg["tabla"], token=token, order="periodo", **q)
+                col = cfg.get("columna", "valor")
+                df["fecha"] = df["periodo"].map(_periodo_a_fecha)
+                df["v"] = pd.to_numeric(df[col], errors="coerce")
+                df = df.dropna(subset=["fecha", "v"])
+                dup = int(df.duplicated("fecha").sum())
+                df = df.drop_duplicates("fecha", keep="first")
+                for f, v in zip(df["fecha"], df["v"]):
+                    filas.append((clave, medida, f, v))
+                ult = df.iloc[-1] if len(df) else None
+                estado[f"{clave}.{medida}"] = (f"{len(df)} datos, último {ult['fecha']} = {ult['v']:.2f}"
+                                               if ult is not None else "sin datos") + (
+                    f" · ⚠️ {dup} filas repetidas" if dup else "")
+            except Exception as e:
+                estado[f"{clave}.{medida}"] = f"error: {e}"
+    return pd.DataFrame(filas, columns=["indicador", "medida", "periodo", "valor"])
+
+
+def leer_indec(archivo: Path = ARCHIVO_INDEC) -> pd.DataFrame:
+    if not archivo.exists():
+        return pd.DataFrame(columns=["indicador", "medida", "periodo", "valor"])
+    df = pd.read_csv(archivo, parse_dates=["periodo"])
+    df["periodo"] = df["periodo"].dt.date
+    return df
+
+
+def serie_indec(indicador: str, medida: str, archivo: Path = ARCHIVO_INDEC) -> pd.Series:
+    df = leer_indec(archivo)
+    d = df[(df.indicador == indicador) & (df.medida == medida)]
+    return pd.Series(d["valor"].to_numpy(), index=d["periodo"]).sort_index()
+
+
+# ---------------------------------------------------------------- calendario de difusión del INDEC
+ARCHIVO_CALENDARIO = CARPETA / "calendario_indec.csv"
+MESES = {m: i + 1 for i, m in enumerate(["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
+                                         "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"])}
+# Palabras clave → indicador (para marcar los importantes y unirlos con los datos)
+CLAVES_CALENDARIO = [
+    ("Índice de precios al consumidor (IPC)", "ipc"),
+    ("Estimador mensual de actividad económica", "emae"),
+    ("Sistema de índices de precios mayoristas", "mayoristas"),
+    ("Índice de salarios", "salarios"),
+    ("Índice de producción industrial manufacturero", "ipi"),
+    ("Encuesta de supermercados", "supermercados"),
+    ("Encuesta de autoservicios mayoristas", "autoservicios"),
+    ("centros de compras", "shoppings"),
+    ("Índice del costo de la construcción", "icc"),
+    ("canasta básica alimentaria", "canasta"),
+    ("Mercado de trabajo", "desempleo"),
+    ("Incidencia de la pobreza", "pobreza"),
+    ("Intercambio comercial argentino", "balanza"),
+    ("Informe de avance del nivel de actividad", "pib"),
+    ("Indicadores de coyuntura de la actividad de la construcción", "construccion"),
+    ("Balanza de pagos", "balanza_pagos"),
+]
+
+
+def _indicador_de(texto: str) -> str:
+    t = texto.lower()
+    for clave, ind in CLAVES_CALENDARIO:
+        if clave.lower() in t and not t.startswith("bases de microdatos"):
+            return ind
+    return ""
+
+
+def leer_calendario_pdf(ruta: Path) -> pd.DataFrame:
+    """Calendario semestral del INDEC (PDF a dos columnas) → fecha, informe, indicador."""
+    import re
+    import pdfplumber
+    m = re.search(r"(\d)sem(\d{4})", ruta.name)
+    anio = int(m.group(2))
+    filas = []
+    with pdfplumber.open(ruta) as pdf:
+        for pag in pdf.pages:
+            w, h = pag.width, pag.height
+            for x0, x1 in ((0, w / 2), (w / 2, w)):
+                texto = pag.crop((x0, 0, x1, h)).extract_text() or ""
+                mes = dia = None
+                actual = ""
+
+                def cerrar():
+                    nonlocal actual
+                    if actual and mes and dia:
+                        filas.append((date(anio, mes, dia), actual.strip()))
+                    actual = ""
+                for linea in texto.splitlines():
+                    linea = linea.strip()
+                    if not linea or linea.startswith("CALENDARIO"):
+                        continue
+                    if linea in MESES:
+                        cerrar()
+                        mes = MESES[linea]
+                        continue
+                    md = re.match(r"^(\d{1,2}) (LU|MA|MI|JU|VI|SA|DO) (.*)$", linea)
+                    if md:
+                        cerrar()
+                        dia, linea = int(md.group(1)), md.group(3)
+                    elif actual and re.search(r"(\d{4}|INDEC Informa)\.?$", actual):
+                        cerrar()  # la línea anterior ya estaba completa: arranca otro informe del mismo día
+                    actual = f"{actual} {linea}".strip()
+                cerrar()
+    df = pd.DataFrame(filas, columns=["fecha", "informe"])
+    df["indicador"] = df["informe"].map(_indicador_de)
+    return df.sort_values("fecha").reset_index(drop=True)
+
+
+def armar_calendario(archivo: Path = ARCHIVO_CALENDARIO) -> pd.DataFrame:
+    """Une todos los PDF de calendario del repo (indec_calendario_*.pdf) en calendario_indec.csv."""
+    partes = [leer_calendario_pdf(p) for p in sorted(CARPETA.glob("indec_calendario_*sem*.pdf"))]
+    if not partes:
+        return pd.DataFrame(columns=["fecha", "informe", "indicador"])
+    df = pd.concat(partes).drop_duplicates().sort_values("fecha")
+    df.to_csv(archivo, index=False)
+    return df
+
+
+def leer_calendario(archivo: Path = ARCHIVO_CALENDARIO) -> pd.DataFrame:
+    if not archivo.exists():
+        return pd.DataFrame(columns=["fecha", "informe", "indicador"])
+    df = pd.read_csv(archivo, parse_dates=["fecha"], keep_default_na=False)
+    df["fecha"] = df["fecha"].dt.date
+    return df
