@@ -99,6 +99,8 @@ def main():
             estado["indec"]["rubros"] = f"error: {e}"
     estado["rem"] = {}
     dm.bajar_rem(estado["rem"])
+    estado["itcrm"] = {}
+    dm.bajar_itcrm(estado["itcrm"])
     if a.explorar or os.environ.get("EXPLORAR") == "1":
         muestra_indec(estado)
     (dm.CARPETA / "macro_estado.json").write_text(json.dumps(estado, ensure_ascii=False, indent=1))

@@ -38,6 +38,9 @@ VARIABLES_BCRA = {
     "inflacion_mensual": 27,     # %, mensual
     "inflacion_interanual": 28,  # %, mensual
     "rem_12m": 29,               # mediana REM próximos 12 meses, %
+    "banda_inferior": 1187,      # régimen de bandas cambiarias, $ por USD
+    "banda_superior": 1188,
+    "compras_divisas": 78,       # variación de reservas por compra de divisas, millones de USD (diario)
 }
 
 
@@ -453,3 +456,53 @@ def rem_esperado_mensual(hist: pd.DataFrame, bloque: str = "nivel general") -> p
     d = d[d["Fecha de pronóstico"] <= d["Período"] + pd.offsets.MonthEnd(0)]
     d = d.sort_values("Fecha de pronóstico").groupby("Período").last()
     return pd.Series(d["Mediana"].to_numpy(dtype=float), index=[p.date() for p in d.index]).sort_index()
+
+
+# ---------------------------------------------------------------- ITCRM (tipo de cambio real multilateral, BCRA)
+URL_ITCRM = "https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/itcrm-serie.xlsx"
+ARCHIVO_ITCRM = CARPETA / "itcrm.csv"
+
+
+def bajar_itcrm(estado: dict):
+    """Baja la serie diaria del ITCRM (base 17-12-15 = 100) y la guarda como itcrm.csv (fecha, itcrm)."""
+    import io
+    try:
+        r = requests.get(URL_ITCRM, headers={"User-Agent": "Mozilla/5.0"}, timeout=90)
+        r.raise_for_status()
+        (CARPETA / "itcrm-serie.xlsx").write_bytes(r.content)
+        xl = pd.ExcelFile(io.BytesIO(r.content))
+        estado["hojas"] = xl.sheet_names
+        df = None
+        for hoja in xl.sheet_names:
+            crudo = pd.read_excel(xl, sheet_name=hoja, header=None)
+            # fila de encabezado: la primera que dice "ITCRM" en alguna celda
+            for i in range(min(30, len(crudo))):
+                fila = crudo.iloc[i].astype(str).str.upper()
+                cols = [j for j, v in enumerate(fila) if v.strip() == "ITCRM" or v.startswith("ITCRM ")]
+                if cols:
+                    d = crudo.iloc[i + 1:, [0, cols[0]]]
+                    d.columns = ["fecha", "itcrm"]
+                    d["fecha"] = pd.to_datetime(d["fecha"], errors="coerce", dayfirst=True)
+                    d["itcrm"] = pd.to_numeric(d["itcrm"], errors="coerce")
+                    d = d.dropna()
+                    if len(d) > 100:
+                        df = d
+                        estado["hoja_usada"] = hoja
+                    break
+            if df is not None:
+                break
+        if df is None:
+            estado["error"] = "no encontré la columna ITCRM"
+            return
+        df["fecha"] = df["fecha"].dt.date
+        df.to_csv(ARCHIVO_ITCRM, index=False, float_format="%.4f")
+        estado["itcrm"] = f"{len(df)} datos, último {df.fecha.iloc[-1]} = {df.itcrm.iloc[-1]:.2f}"
+    except Exception as e:
+        estado["error"] = str(e)
+
+
+def leer_itcrm(archivo: Path = ARCHIVO_ITCRM) -> pd.Series:
+    if not archivo.exists():
+        return pd.Series(dtype=float)
+    df = pd.read_csv(archivo, parse_dates=["fecha"])
+    return pd.Series(df["itcrm"].to_numpy(), index=df["fecha"].dt.date).sort_index()
