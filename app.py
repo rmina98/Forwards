@@ -10,6 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import breakeven as be
+import datos_macro as dm
 import forwards as fw
 from api_1816 import get_live_prices
 
@@ -20,7 +21,8 @@ TZ = ZoneInfo("America/Argentina/Buenos_Aires")
 
 # ---------------------------------------------------------------- datos
 @st.cache_data
-def base(mtime_excel: float, mtime_cierres: float):
+def base(mtime_excel: float, mtime_cierres: float, mtime_bcra: float = 0.0):
+    # mtime_bcra: si GitHub Actions actualiza bcra.csv (CER, TAMAR), se recarga solo.
     # Si cambia el Excel o el CSV de cierres de 1816, se recarga solo.
     lecaps = fw.load_lecaps()
     lecer = fw.load_lecer()
@@ -57,7 +59,8 @@ def _mtime_cierres() -> float:
 
 try:
     (lecaps, lecer, flujos, hd, cer, feriados, hist, letam,
-     tamar, duales) = base(fw.ruta_inputs().stat().st_mtime, _mtime_cierres())
+     tamar, duales) = base(fw.ruta_inputs().stat().st_mtime, _mtime_cierres(),
+                           dm.ARCHIVO_BCRA.stat().st_mtime if dm.ARCHIVO_BCRA.exists() else 0.0)
 except FileNotFoundError as e:
     st.error(str(e))
     st.stop()

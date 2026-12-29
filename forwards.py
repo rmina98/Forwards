@@ -72,7 +72,21 @@ def load_lecer() -> pd.DataFrame:
     return df.sort_values("vencimiento").reset_index(drop=True)
 
 
+def _con_bcra(excel: pd.Series, api: pd.Series) -> pd.Series:
+    """La serie del BCRA (bcra.csv) manda en todo su rango; el Excel solo completa antes o después."""
+    if api.empty:
+        return excel
+    fuera = excel[(excel.index < api.index.min()) | (excel.index > api.index.max())]
+    return pd.concat([fuera, api]).sort_index()
+
+
 def load_cer() -> pd.Series:
+    """CER: API del BCRA (bcra.csv, lo baja GitHub Actions) + hoja 'CER' del Excel de respaldo."""
+    import datos_macro as dm
+    return _con_bcra(load_cer_excel(), dm.serie_bcra("cer"))
+
+
+def load_cer_excel() -> pd.Series:
     """Hoja 'CER': Fecha | CER. Descarta la cola de valores constantes (proyección)."""
     df = _hoja("CER").iloc[:, :2]
     df.columns = ["fecha", "cer"]
@@ -545,6 +559,12 @@ def load_letam() -> pd.DataFrame:
 
 
 def load_tamar() -> pd.Series:
+    """TAMAR bancos privados (decimal TNA): API del BCRA (bcra.csv) + hoja 'Tamar' de respaldo."""
+    import datos_macro as dm
+    return _con_bcra(load_tamar_excel(), dm.serie_bcra("tamar") / 100)
+
+
+def load_tamar_excel() -> pd.Series:
     """Hoja 'Tamar': Fecha | TAMAR en % TNA (24,125). Devuelve decimales (0,24125)."""
     df = _hoja("Tamar").iloc[:, :2]
     df.columns = ["fecha", "tamar"]

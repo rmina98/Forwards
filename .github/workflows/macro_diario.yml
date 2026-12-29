@@ -1,0 +1,48 @@
+name: Datos macro (BCRA)
+
+on:
+  schedule:
+    - cron: "17 13 * * *"   # 10:17 Argentina
+    - cron: "17 22 * * *"   # 19:17 Argentina
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: "Bajar desde (AAAA-MM-DD)"
+        required: false
+        default: "2024-01-01"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: datos-macro
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install pandas requests
+
+      - name: Bajar series del BCRA
+        env:
+          INDEC_API_TOKEN: ${{ secrets.INDEC_API_TOKEN }}
+          DESDE: ${{ inputs.desde }}
+        run: python actualizar_macro.py --desde "${DESDE:-2024-01-01}"
+
+      - name: Guardar en el repo
+        run: |
+          git config user.name "datos-macro-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add bcra.csv
+          git diff --cached --quiet && echo "Sin cambios" && exit 0
+          git commit -m "Datos BCRA $(TZ=America/Argentina/Buenos_Aires date +%Y-%m-%d)"
+          git pull --rebase
+          git push
