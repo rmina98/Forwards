@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "17 13 * * *"   # 10:17 Argentina
     - cron: "17 22 * * *"   # 19:17 Argentina
+  push:                     # al cambiar el código de descarga, corre una vez para probar
+    branches: [main]
+    paths: ["actualizar_macro.py", "datos_macro.py", ".github/workflows/macro_diario.yml"]
   workflow_dispatch:
     inputs:
       desde:
@@ -35,13 +38,15 @@ jobs:
         env:
           INDEC_API_TOKEN: ${{ secrets.INDEC_API_TOKEN }}
           DESDE: ${{ inputs.desde }}
+          EXPLORAR: ${{ github.event_name == 'push' && '1' || '0' }}
         run: python actualizar_macro.py --desde "${DESDE:-2024-01-01}"
 
       - name: Guardar en el repo
         run: |
           git config user.name "datos-macro-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add bcra.csv
+          git add bcra.csv macro_estado.json
+          git add indec_muestra.json indec_calendario_*.pdf 2>/dev/null || true
           git diff --cached --quiet && echo "Sin cambios" && exit 0
           git commit -m "Datos BCRA $(TZ=America/Argentina/Buenos_Aires date +%Y-%m-%d)"
           git pull --rebase

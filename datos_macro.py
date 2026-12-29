@@ -122,9 +122,9 @@ def token_indec() -> str | None:
     return os.environ.get("INDEC_API_TOKEN")
 
 
-def indec(tabla: str, token: str | None = None, **filtros) -> pd.DataFrame:
+def indec(tabla: str, token: str | None = None, max_filas: int | None = None, **filtros) -> pd.DataFrame:
     """Una tabla del Catálogo API-INDEC (filtros estilo PostgREST, ej. region='eq.Nacional',
-    order='periodo'). Pagina de a 1000 filas."""
+    order='periodo'). Pagina de a 1000 filas (hasta max_filas si se indica)."""
     token = token or token_indec()
     if not token:
         raise RuntimeError("Falta INDEC_API_TOKEN (en st.secrets o variable de entorno).")
@@ -138,7 +138,7 @@ def indec(tabla: str, token: str | None = None, **filtros) -> pd.DataFrame:
         if isinstance(lote, dict):  # algunas respuestas vienen envueltas
             lote = lote.get("data") or lote.get("results") or []
         filas += lote
-        if len(lote) < 1000:
+        if len(lote) < 1000 or (max_filas and len(filas) >= max_filas):
             break
         offset += 1000
     return pd.DataFrame(filas)
