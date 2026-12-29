@@ -144,6 +144,12 @@ def _es_mejor(clave: str, nuevo: float, viejo: float | None, medida: str = "m") 
 
 
 # ---------------------------------------------------------------- piezas visuales
+def _graf(fig, **kw):
+    """st.plotly_chart con números en castellano (1.234,5)."""
+    fig.update_layout(separators=",.")
+    return st.plotly_chart(fig, **kw)
+
+
 CSS = """
 <style>
 .chips {display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 10px;}
@@ -211,7 +217,7 @@ def tarjeta(r: dict, hoy: date, ind: pd.DataFrame, clave_ui: str):
                         f'{"rgba(26,127,75,.14)" if bien else "rgba(192,57,43,.14)"};color:'
                         f'{VERDE if bien else ROJO}">Sorpresa {f"{sorp:+.2f}".replace(".", ",")} pp</span>',
                         unsafe_allow_html=True)
-        st.plotly_chart(_mini_barras(r["serie"], clave, None), width="stretch",
+        _graf(_mini_barras(r["serie"], clave, None), width="stretch",
                         config={"displayModeBar": False}, key=f"mini_{clave_ui}_{clave}")
         if r["ia"] is not None and med != "ia":
             st.markdown(f'<div class="card-h" style="opacity:.85"><span>Interanual</span>'
@@ -241,7 +247,7 @@ def _serie_completa(ind: pd.DataFrame, clave: str, clave_ui: str):
                       legend=dict(orientation="h", y=1.1),
                       yaxis=dict(ticksuffix="%"),
                       yaxis2=dict(overlaying="y", side="right", ticksuffix="%", showgrid=False))
-    st.plotly_chart(fig, width="stretch", key=f"serie_{clave_ui}_{clave}")
+    _graf(fig, width="stretch", key=f"serie_{clave_ui}_{clave}")
 
 
 # ---------------------------------------------------------------- sección
@@ -407,7 +413,7 @@ def _meses_es(fig, fechas, cada: int = 3):
 
 
 def _layout(fig, alto=340, pct=True):
-    fig.update_layout(height=alto, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+    fig.update_layout(separators=",.", height=alto, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
                       legend=dict(orientation="h", y=1.12, x=0), plot_bgcolor="rgba(0,0,0,0)")
     if pct:
         fig.update_yaxes(ticksuffix="%", gridcolor="rgba(128,128,128,.18)")
@@ -467,7 +473,7 @@ def vista_inflacion():
     fig.add_trace(go.Scatter(x=list(n.index), y=n.values, name="Núcleo", mode="lines+markers",
                              line=dict(color="#555", width=2), marker=dict(size=4), hovertemplate="%{y:.1f}%"))
     _meses_es(fig, list(pas.index) + list(fut.index))
-    st.plotly_chart(_layout(fig), width="stretch", key="infl_pasado")
+    _graf(_layout(fig), width="stretch", key="infl_pasado")
 
     # ---- 3. Mercado vs REM: sacado por ahora (pocos puntos); _mercado_vs_rem queda para más adelante
 
@@ -486,7 +492,7 @@ def vista_inflacion():
         fig.add_trace(go.Scatter(x=list(s.index), y=s.values, name=nombre, mode="lines+markers",
                                  line=dict(color=color, width=ancho), marker=dict(size=4), hovertemplate="%{y:.1f}%"))
     _meses_es(fig, list(s.index), cada=2)
-    st.plotly_chart(_layout(fig), width="stretch", key="infl_comp")
+    _graf(_layout(fig), width="stretch", key="infl_comp")
 
     # ---- 5. Rubros del último mes (el INDEC publica incidencias solo por región, no nacional)
     rub = dm.leer_rubros()
@@ -504,7 +510,7 @@ def vista_inflacion():
                           annotation_text=f"Nivel general {_pct(gral)}", annotation_position="top")
         fig.update_layout(height=400, margin=dict(l=0, r=40, t=30, b=0), plot_bgcolor="rgba(0,0,0,0)",
                           xaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)"))
-        st.plotly_chart(fig, width="stretch", key="infl_rubros")
+        _graf(fig, width="stretch", key="infl_rubros")
         st.caption("Variación mensual de cada una de las 12 divisiones del IPC nacional. En rojo, las que "
                    "subieron más que el nivel general.")
 
@@ -517,7 +523,7 @@ def vista_inflacion():
         fig.add_trace(go.Scatter(x=list(s.index), y=s.values, name=nombre, mode="lines+markers",
                                  line=dict(color=color, width=2), marker=dict(size=4), hovertemplate="%{y:.1f}%"))
     _meses_es(fig, [p for p in ipc_m.index if p > desde])
-    st.plotly_chart(_layout(fig, 300), width="stretch", key="infl_may")
+    _graf(_layout(fig, 300), width="stretch", key="infl_may")
     st.caption("Variación mensual. Los mayoristas suelen adelantar a los minoristas.")
 
     # ---- 7. Historial de sorpresas
@@ -531,7 +537,7 @@ def vista_inflacion():
                              marker=dict(color="#222", size=7, symbol="diamond"), hovertemplate="%{y:+.2f} pp"))
     _meses_es(fig, list(s1.index))
     fig.update_yaxes(ticksuffix=" pp", zeroline=True, zerolinecolor="rgba(128,128,128,.6)")
-    st.plotly_chart(_layout(fig, 300, pct=False), width="stretch", key="infl_sorp")
+    _graf(_layout(fig, 300, pct=False), width="stretch", key="infl_sorp")
     n12 = sorp.iloc[-12:]
     st.caption(f"Dato − REM Top 10 (mediana) de ese mismo mes. Verde: salió por debajo de lo esperado. En los últimos "
                f"12 meses la sorpresa promedio fue {f'{n12.mean():+.2f}'.replace('.', ',')} pp "
@@ -623,7 +629,7 @@ def vista_dolar():
     fig.update_layout(height=380, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
                       legend=dict(orientation="h", y=1.1, x=0), plot_bgcolor="rgba(0,0,0,0)")
     _meses_es(fig, [date(x.year, x.month, 1) for x in m_.index], cada=1 if meses <= 6 else 2 if meses <= 12 else 3)
-    st.plotly_chart(fig, width="stretch", key="dolar_bandas")
+    _graf(fig, width="stretch", key="dolar_bandas")
     st.caption("Régimen de bandas cambiarias del BCRA. Tocá 'Minorista' en la leyenda para sumarlo.")
 
     # ---- Reservas y compras
@@ -640,7 +646,7 @@ def vista_dolar():
         fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
                           showlegend=False)
         _meses_es(fig, [date(x.year, x.month, 1) for x in r_.index], cada=2 if meses <= 12 else 3)
-        st.plotly_chart(fig, width="stretch", key="dolar_reservas")
+        _graf(fig, width="stretch", key="dolar_reservas")
         st.caption("Millones de US$ divididos por mil (US$ mil millones).")
     with c2:
         st.markdown("#### Compras diarias del BCRA")
@@ -658,7 +664,7 @@ def vista_dolar():
                           yaxis2=dict(overlaying="y", side="right", ticksuffix=" M", showgrid=False,
                                       tickformat=",.0f", rangemode="tozero"))
         _meses_es(fig, [date(x.year, x.month, 1) for x in c_.index], cada=2 if meses <= 12 else 3)
-        st.plotly_chart(fig, width="stretch", key="dolar_compras")
+        _graf(fig, width="stretch", key="dolar_compras")
         st.caption("Variación de reservas por compra de divisas (millones de US$). El acumulado arranca de cero "
                    "cada 1 de enero.")
 
@@ -680,7 +686,7 @@ def vista_dolar():
                                  hoverinfo="skip"))
         fig.update_layout(height=320, margin=dict(l=0, r=40, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
                           showlegend=False, yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
-        st.plotly_chart(fig, width="stretch", key="dolar_itcrm")
+        _graf(fig, width="stretch", key="dolar_itcrm")
         st.caption("Índice base 17-12-2015 = 100 (BCRA). Más alto = peso más depreciado en términos reales "
                    "(más competitivo); más bajo = peso más apreciado.")
 
@@ -761,7 +767,7 @@ def vista_actividad():
                       yaxis2=dict(overlaying="y", side="right", ticksuffix="%", showgrid=False, zeroline=True,
                                   tickformat=".0f"))
     _meses_es(fig, list(n.index), cada=2 if anios == 1 else 3 if anios == 2 else 6)
-    st.plotly_chart(fig, width="stretch", key="act_emae")
+    _graf(fig, width="stretch", key="act_emae")
     st.caption("Línea: índice desestacionalizado (base 2004 = 100). Barras: variación interanual de la serie original.")
 
     # ---- Sectores
@@ -777,7 +783,7 @@ def vista_actividad():
                                hovertemplate="%{y}: %{x:+.1f}%<extra></extra>"))
         fig.update_layout(height=400, margin=dict(l=0, r=40, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
                           xaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", zeroline=True))
-        st.plotly_chart(fig, width="stretch", key="act_sectores")
+        _graf(fig, width="stretch", key="act_sectores")
         st.caption("Variación interanual de cada sector del EMAE (serie original). Sin pesca (muy chica y volátil) "
                    "ni impuestos netos de subsidios.")
 
@@ -792,7 +798,7 @@ def vista_actividad():
         fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
                           yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
         _meses_es(fig, list(r.index), cada=3 if anios <= 2 else 6)
-        st.plotly_chart(fig, width="stretch", key="act_salario")
+        _graf(fig, width="stretch", key="act_salario")
         if len(r):
             st.caption(f"Índice de salarios (nivel general) dividido por el IPC, base {_periodo_txt(r.index[0], 'ipc')} "
                        f"= 100. Hoy: {_num(r.iloc[-1], 1)}.")
@@ -811,7 +817,7 @@ def vista_actividad():
                           hovermode="x unified", legend=dict(orientation="h", y=1.12, x=0),
                           yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
         _meses_es(fig, [p for p in emae_n.index if p >= desde], cada=3 if anios <= 2 else 6)
-        st.plotly_chart(fig, width="stretch", key="act_consumo")
+        _graf(fig, width="stretch", key="act_consumo")
         if ref:
             st.caption(f"Ventas a precios constantes, desestacionalizadas, base {_periodo_txt(ref, 'ipc')} = 100.")
 
@@ -844,7 +850,99 @@ def vista_actividad():
                           legend=dict(orientation="h", y=1.15, x=0), plot_bgcolor="rgba(0,0,0,0)",
                           yaxis=dict(ticksuffix=" M", tickformat=",.0f", gridcolor="rgba(128,128,128,.18)"))
         _meses_es(fig, sorted(set(cm.periodo)), cada=2 if anios == 1 else 3 if anios == 2 else 6)
-        st.plotly_chart(fig, width="stretch", key="act_externo")
+        _graf(fig, width="stretch", key="act_externo")
         st.caption("Millones de US$ por mes: exportaciones FOB e importaciones CIF de bienes (INDEC). Son las "
                    "sumas de la base del INDEC por país y producto; pueden diferir levemente del informe ICA por "
                    "los datos bajo secreto estadístico.")
+        _externo_por_sector(com)
+
+
+RUBRO_CORTO = {"PRODUCTOS PRIMARIOS": "Primarios", "MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA)": "MOA",
+               "MANUFACTURAS DE ORIGEN INDUSTRIAL (MOI)": "MOI", "COMBUSTIBLE Y ENERGIA": "Energía",
+               "CONFIDENCIAL": "Confidencial", "Bienes de Capital": "Bienes de capital",
+               "Bienes Intermedios": "Bienes intermedios", "Combustibles y Lubricantes": "Combustibles",
+               "Piezas y Accesorios para Bienes de Capital": "Piezas y accesorios",
+               "Bienes de Consumo": "Bienes de consumo", "Vehiculos Automotores de Pasajeros": "Autos",
+               "Resto": "Resto"}
+COLORES_RUBRO = ["#2a78d6", "#D85A30", "#1D9E75", "#7F77DD", "#BA7517", "#D4537E", "#878787"]
+
+
+def _externo_por_sector(com: pd.DataFrame):
+    """Qué sectores exportan / importan más y cómo variaron contra el año anterior."""
+    if "sub_descripcion" not in com:
+        return
+    st.markdown("#### Sector externo por sector")
+    c1, c2 = st.columns(2)
+    flujo_txt = c1.radio("Flujo", ["Exportaciones", "Importaciones"], horizontal=True, key="ext_flujo",
+                         label_visibility="collapsed")
+    comp = c2.radio("Comparación", ["Último mes", "Acumulado del año"], horizontal=True, key="ext_comp",
+                    label_visibility="collapsed")
+    flujo = "expo" if flujo_txt == "Exportaciones" else "impo"
+    d = com[com.flujo == flujo].copy()
+    u = d.periodo.max()
+    if comp == "Último mes":
+        act = d[d.periodo == u]
+        ant = d[d.periodo == date(u.year - 1, u.month, 1)]
+        txt = f"{_periodo_txt(u, 'ipc')} vs {_periodo_txt(date(u.year - 1, u.month, 1), 'ipc')}"
+    else:
+        act = d[[(p.year == u.year and p.month <= u.month) for p in d.periodo]]
+        ant = d[[(p.year == u.year - 1 and p.month <= u.month) for p in d.periodo]]
+        txt = f"ene-{MESES_CORTO[u.month - 1]} {u.year} vs mismo período de {u.year - 1}"
+    claves = ["descripcion", "sub_descripcion"]
+    t = pd.concat([act.groupby(claves).valor.sum().rename("act"), ant.groupby(claves).valor.sum().rename("ant")],
+                  axis=1).fillna(0.0).reset_index() 
+    t["rubro"] = t.descripcion.map(lambda x: RUBRO_CORTO.get(x, x.capitalize()))
+    t["act"], t["ant"] = t.act / 1e6, t.ant / 1e6
+    t["dif"] = t.act - t.ant
+    t["var"] = np.where(t.ant > 0, (t.act / t.ant.where(t.ant > 0) - 1) * 100, np.nan)
+    corto = [x if len(x) <= 40 else x[:38] + "…" for x in t.sub_descripcion]
+    rep = pd.Series(corto).duplicated(keep=False).to_numpy()
+    t["sector"] = [f"{c} ({r})" if d else c for c, r, d in zip(corto, t.rubro, rep)]  # mismo nombre en 2 rubros
+    tot_a, tot_b = t.act.sum(), t.ant.sum()
+    st.caption(f"{flujo_txt} {txt}: US$ {_num(tot_a)} M ({f'{(tot_a / tot_b - 1) * 100:+.1f}'.replace('.', ',')}% "
+               f"· {f'{tot_a - tot_b:+,.0f}'.replace(',', '.')} M).")
+    colores = {r: COLORES_RUBRO[i % len(COLORES_RUBRO)] for i, r in enumerate(sorted(t.rubro.unique()))}
+
+    g1, g2 = st.columns(2)
+    with g1:
+        st.markdown(f"**Los que más {'exportan' if flujo == 'expo' else 'se importan'}**")
+        top = t.sort_values("act", ascending=False).head(15).iloc[::-1]
+        fig = go.Figure()
+        for r in top.rubro.unique():
+            x = top[top.rubro == r]
+            fig.add_trace(go.Bar(x=x.act, y=x.sector, orientation="h", name=r, marker_color=colores[r],
+                                 text=[f"{_num(a)} · {_pct(v, signo=True)}" for a, v in zip(x.act, x["var"])],
+                                 textposition="outside", cliponaxis=False,
+                                 hovertemplate="%{y}: US$ %{x:,.0f} M<extra></extra>"))
+        fig.update_layout(height=520, margin=dict(l=0, r=90, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", separators=",.",
+                          legend=dict(orientation="h", y=-0.08, x=0), barmode="stack",
+                          yaxis=dict(categoryorder="array", categoryarray=list(top.sector)),
+                          xaxis=dict(ticksuffix=" M", tickformat=",.0f", gridcolor="rgba(128,128,128,.18)"))
+        _graf(fig, width="stretch", key="ext_top")
+        st.caption("Millones de US$ y variación contra el año anterior. Color: gran rubro.")
+    with g2:
+        st.markdown("**Qué explicó la variación**")
+        mov = pd.concat([t.nlargest(8, "dif"), t.nsmallest(8, "dif")]).drop_duplicates()
+        mov = mov[mov.dif.abs() > 0.5].sort_values("dif")
+        fig = go.Figure(go.Bar(x=mov.dif, y=mov.sector, orientation="h",
+                               marker_color=[VERDE if x >= 0 else ROJO for x in mov.dif],
+                               text=[f"{f'{x:+,.0f}'.replace(',', '.')} M · {_pct(v, signo=True)}"
+                                     for x, v in zip(mov.dif, mov["var"])],
+                               textposition=["inside" if x < 0 and abs(x) > 0.45 * mov.dif.abs().max() else "outside"
+                                             for x in mov.dif],
+                               insidetextanchor="start", cliponaxis=False,
+                               hovertemplate="%{y}: %{x:+,.0f} M<extra></extra>"))
+        fig.update_layout(height=520, margin=dict(l=0, r=110, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", separators=",.",
+                          xaxis=dict(ticksuffix=" M", tickformat=",.0f", gridcolor="rgba(128,128,128,.18)",
+                                     zeroline=True))
+        _graf(fig, width="stretch", key="ext_mov")
+        st.caption("Diferencia en millones de US$ contra el año anterior: los 8 que más subieron y los 8 que "
+                   "más bajaron.")
+    with st.expander("Ver todos los sectores"):
+        tab = t.sort_values("act", ascending=False)
+        st.dataframe(pd.DataFrame({
+            "Rubro": tab.rubro, "Sector": tab.sub_descripcion,
+            "US$ M": tab.act.map(lambda x: _num(x)), "Año anterior": tab.ant.map(lambda x: _num(x)),
+            "Var. %": tab["var"].map(lambda v: _pct(v, signo=True)),
+            "Var. US$ M": tab.dif.map(lambda x: f"{x:+,.0f}".replace(",", "."))}),
+            hide_index=True, width="stretch")
