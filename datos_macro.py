@@ -645,27 +645,34 @@ def leer_tdi_mes(contenido: bytes) -> tuple[date | None, dict]:
     m = re.search(r"(" + "|".join(MESES) + r") de (\d{4})", titulo, flags=re.I)
     if m:
         periodo = date(int(m.group(2)), [x.lower() for x in MESES].index(m.group(1).lower()) + 1, 1)
-    for hoja in xl.sheet_names:
-        df = xl.parse(hoja, header=None)
-        col0 = df.iloc[:, 0].astype(str).str.strip().str.lower()
-        if not col0.str.startswith("términos del intercambio").any() or not (col0 == "exportación").any():
-            continue
-        def fila(nombre):
-            r = df[col0 == nombre]
-            return None if r.empty else r.iloc[0]
-        def num(v):
+    import unicodedata
+
+    def norm(v):
+        return unicodedata.normalize("NFKD", str(v)).encode("ascii", "ignore").decode().strip().lower()
+
+    def numeros(fila):
+        out = []
+        for v in list(fila)[1:]:
             try:
-                return float(v)
+                x = float(v)
+                if not pd.isna(x):
+                    out.append(x)
             except (TypeError, ValueError):
-                return None
-        ex, im = fila("exportación"), fila("importación")
-        ti = df[col0.str.startswith("términos del intercambio")].iloc[0]
-        if ex is None or im is None:
+                pass
+        return out
+    # el formato cambió con los años (Exportación/Exportaciones, Términos/Terminos, columnas corridas):
+    # se busca la hoja con las tres filas y se toman los números en orden (valor, precio, cantidad)
+    for hoja in xl.sheet_names[1:]:
+        df = xl.parse(hoja, header=None)
+        col0 = df.iloc[:, 0].map(norm)
+        ex, im, ti = (df[col0.str.startswith(k)] for k in ("exportac", "importac", "terminos del intercambio"))
+        if ex.empty or im.empty or ti.empty:
             continue
-        out = {"expo_valor": num(ex[1]), "expo_precio": num(ex[2]), "expo_cantidad": num(ex[3]),
-               "impo_valor": num(im[1]), "impo_precio": num(im[2]), "impo_cantidad": num(im[3]),
-               "tdi": num(ti[2])}
-        return periodo, out
+        ne, ni, nt = numeros(ex.iloc[0]), numeros(im.iloc[0]), numeros(ti.iloc[0])
+        if len(ne) < 3 or len(ni) < 3 or not nt:
+            continue
+        return periodo, {"expo_valor": ne[0], "expo_precio": ne[1], "expo_cantidad": ne[2],
+                         "impo_valor": ni[0], "impo_precio": ni[1], "impo_cantidad": ni[2], "tdi": nt[0]}
     return periodo, {}
 
 
