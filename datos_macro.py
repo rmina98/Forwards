@@ -700,7 +700,9 @@ def bajar_tdi(estado: dict, cal: pd.DataFrame | None = None):
             r.raise_for_status()
             per, vals = leer_tdi_mes(r.content)
             if per is None or not vals:
-                errores[f.isoformat()] = "no encontré el cuadro"
+                errores[f.isoformat()] = f"no encontré el cuadro (mes {per}, valores {bool(vals)})"
+                (CARPETA / "crudos_indec").mkdir(exist_ok=True)  # para revisar el formato
+                (CARPETA / "crudos_indec" / f"ica_cuadros_{f:%d_%m_%y}.xls").write_bytes(r.content)
                 continue
             nuevos.append({"periodo": per.isoformat(), "publicado": f.isoformat(), **vals})
         except Exception as e:

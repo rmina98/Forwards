@@ -49,6 +49,7 @@ jobs:
             if [ -f "$f" ]; then git add "$f"; fi
           done
           git add indec_calendario_*.pdf 2>/dev/null || true
+          git add -A -- crudos_indec 2>/dev/null || true
           git add -A -- 'relevamiento-expectativas-mercado-tablas-*.xlsx' 2>/dev/null || true
           git diff --cached --quiet && echo "Sin cambios" && exit 0
           git commit -m "Datos BCRA $(TZ=America/Argentina/Buenos_Aires date +%Y-%m-%d)"
