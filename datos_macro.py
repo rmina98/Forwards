@@ -636,9 +636,26 @@ def bajar_tdi_crudos(estado: dict, cal: pd.DataFrame | None = None):
                 estado[f"{nombre}_{f}"] = f"error: {e}"
         if ok:
             break
+    # la página del INDEC con las series mensuales: busca los Excel que linkea y los baja
+    try:
+        import re
+        r = requests.get("https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-2-41", headers=h, timeout=60)
+        links = sorted(set(re.findall(r'href="([^"]+\.xlsx?)"', r.text, flags=re.I)))
+        estado["links_nivel4"] = links
+        for l in links:
+            url = l if l.startswith("http") else "https://www.indec.gob.ar" + ("" if l.startswith("/") else "/") + l
+            nombre = url.rsplit("/", 1)[-1]
+            try:
+                rr = requests.get(url, headers=h, timeout=90)
+                rr.raise_for_status()
+                (CARPETA_CRUDOS / nombre).write_bytes(rr.content)
+            except Exception as e:
+                estado[f"link_{nombre}"] = f"error: {e}"
+    except Exception as e:
+        estado["nivel4"] = f"error: {e}"
     # para explorar: hojas y primeras filas de cada Excel
     estado["hojas"] = {}
-    for p in sorted(CARPETA_CRUDOS.glob("*.xls")):
+    for p in sorted(list(CARPETA_CRUDOS.glob("*.xls")) + list(CARPETA_CRUDOS.glob("*.xlsx"))):
         try:
             xl = pd.ExcelFile(p)
             estado["hojas"][p.name] = {}
