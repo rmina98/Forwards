@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-30T14:54:29",
+ "corrida": "2026-12-30T14:57:58",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-28 = 25.1875 (537 datos)",
@@ -79,25 +79,25 @@
  },
  "tdi": {
   "trimestral": "163 trimestres, último 2026-07-01",
-  "mensual": "1 meses, último 2026-11-01 (1 nuevos)",
+  "mensual": "1 meses, último 2026-11-01 (0 nuevos)",
   "errores": {
-   "2025-07-17": "no encontré el cuadro",
-   "2025-08-20": "no encontré el cuadro",
-   "2025-09-18": "no encontré el cuadro",
-   "2025-10-20": "no encontré el cuadro",
-   "2025-11-19": "no encontré el cuadro",
-   "2025-12-18": "no encontré el cuadro",
-   "2026-01-20": "no encontré el cuadro",
-   "2026-02-19": "no encontré el cuadro",
-   "2026-03-19": "no encontré el cuadro",
-   "2026-04-20": "no encontré el cuadro",
-   "2026-05-20": "no encontré el cuadro",
-   "2026-06-18": "no encontré el cuadro",
-   "2026-07-20": "no encontré el cuadro",
-   "2026-08-20": "no encontré el cuadro",
-   "2026-09-18": "no encontré el cuadro",
-   "2026-10-19": "no encontré el cuadro",
-   "2026-11-19": "no encontré el cuadro"
+   "2025-07-17": "no encontré el cuadro (mes 2025-06-01, valores False)",
+   "2025-08-20": "no encontré el cuadro (mes 2025-07-01, valores False)",
+   "2025-09-18": "no encontré el cuadro (mes 2025-08-01, valores False)",
+   "2025-10-20": "no encontré el cuadro (mes 2025-09-01, valores False)",
+   "2025-11-19": "no encontré el cuadro (mes 2025-10-01, valores False)",
+   "2025-12-18": "no encontré el cuadro (mes 2025-11-01, valores False)",
+   "2026-01-20": "no encontré el cuadro (mes 2025-12-01, valores False)",
+   "2026-02-19": "no encontré el cuadro (mes 2026-01-01, valores False)",
+   "2026-03-19": "no encontré el cuadro (mes 2026-02-01, valores False)",
+   "2026-04-20": "no encontré el cuadro (mes 2026-03-01, valores False)",
+   "2026-05-20": "no encontré el cuadro (mes 2026-04-01, valores False)",
+   "2026-06-18": "no encontré el cuadro (mes 2026-05-01, valores False)",
+   "2026-07-20": "no encontré el cuadro (mes 2026-06-01, valores False)",
+   "2026-08-20": "no encontré el cuadro (mes 2026-07-01, valores False)",
+   "2026-09-18": "no encontré el cuadro (mes 2026-08-01, valores False)",
+   "2026-10-19": "no encontré el cuadro (mes 2026-09-01, valores False)",
+   "2026-11-19": "no encontré el cuadro (mes 2026-10-01, valores False)"
   }
  }
 }
