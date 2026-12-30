@@ -135,6 +135,11 @@ def main():
     dm.bajar_rem(estado["rem"])
     estado["itcrm"] = {}
     dm.bajar_itcrm(estado["itcrm"])
+    estado["tdi"] = {}
+    try:
+        dm.bajar_tdi_crudos(estado["tdi"])
+    except Exception as e:
+        estado["tdi"]["error"] = str(e)
     if a.explorar or os.environ.get("EXPLORAR") == "1":
         muestra_indec(estado)
 

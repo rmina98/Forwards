@@ -600,3 +600,51 @@ def leer_csv_fechas(archivo: Path) -> pd.DataFrame:
     df = pd.read_csv(archivo, parse_dates=["periodo"], dtype={"codigo": str, "sub_codigo": str})
     df["periodo"] = df["periodo"].dt.date
     return df
+
+
+# ---------------------------------------------------------------- Términos del intercambio (INDEC, Excel)
+URL_TDI_HIST = "https://www.indec.gob.ar/ftp/cuadros/economia/sh_indices_comext_04.xls"
+URL_ICA_CUADROS = "https://www.indec.gob.ar/ftp/cuadros/economia/{nombre}_{d:%d_%m_%y}.xls"
+CARPETA_CRUDOS = CARPETA / "crudos_indec"   # Excel originales del INDEC (para leerlos y armar los CSV)
+
+
+def bajar_tdi_crudos(estado: dict, cal: pd.DataFrame | None = None):
+    """Baja el histórico de índices de precios y cantidades del comercio exterior y los cuadros del
+    último informe del ICA (el nombre del archivo lleva la fecha de publicación, que sale del calendario)."""
+    CARPETA_CRUDOS.mkdir(exist_ok=True)
+    h = {"User-Agent": "Mozilla/5.0"}
+    try:
+        r = requests.get(URL_TDI_HIST, headers=h, timeout=90)
+        r.raise_for_status()
+        (CARPETA_CRUDOS / "sh_indices_comext_04.xls").write_bytes(r.content)
+        estado["historico"] = f"ok ({len(r.content)} bytes)"
+    except Exception as e:
+        estado["historico"] = f"error: {e}"
+    cal = leer_calendario() if cal is None else cal
+    fechas = sorted({f for f, k in zip(cal.fecha, cal.indicador) if k == "balanza" and f <= date.today()})
+    for f in fechas[-2:][::-1]:  # el último informe (y el anterior, por si el último no está)
+        ok = False
+        for nombre in ("ica_cuadros", "ica_anexo_cuadros"):
+            url = URL_ICA_CUADROS.format(nombre=nombre, d=f)
+            try:
+                r = requests.get(url, headers=h, timeout=90)
+                r.raise_for_status()
+                (CARPETA_CRUDOS / f"{nombre}.xls").write_bytes(r.content)
+                estado[nombre] = f"ok {f} ({len(r.content)} bytes)"
+                ok = True
+            except Exception as e:
+                estado[f"{nombre}_{f}"] = f"error: {e}"
+        if ok:
+            break
+    # para explorar: hojas y primeras filas de cada Excel
+    estado["hojas"] = {}
+    for p in sorted(CARPETA_CRUDOS.glob("*.xls")):
+        try:
+            xl = pd.ExcelFile(p)
+            estado["hojas"][p.name] = {}
+            for hoja in xl.sheet_names:
+                df = xl.parse(hoja, header=None, nrows=14)
+                estado["hojas"][p.name][hoja] = [" | ".join(str(v)[:40] for v in fila if pd.notna(v))
+                                                 for fila in df.itertuples(index=False)][:14]
+        except Exception as e:
+            estado["hojas"][p.name] = f"error: {e}"
