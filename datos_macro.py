@@ -735,3 +735,30 @@ def leer_tdi() -> tuple[pd.DataFrame, pd.DataFrame]:
         else:
             out.append(pd.DataFrame())
     return out[0], out[1]
+
+
+# ---------------------------------------------------------------- Fiscal (Secretaría de Hacienda)
+URL_HACIENDA = "https://www.argentina.gob.ar/economia/sechacienda/infoestadistica"
+
+
+def explorar_fiscal(estado: dict):
+    """Busca en la página de información estadística de Hacienda los Excel del Sector Público base
+    caja y baja algunos para ver su formato."""
+    import re
+    h = {"User-Agent": "Mozilla/5.0"}
+    carpeta = CARPETA / "crudos_fiscal"
+    carpeta.mkdir(exist_ok=True)
+    r = requests.get(URL_HACIENDA, headers=h, timeout=60)
+    r.raise_for_status()
+    links = sorted(set(re.findall(r'href="([^"]+\.xlsx?)"', r.text, flags=re.I)))
+    links = [l if l.startswith("http") else "https://www.argentina.gob.ar" + l for l in links]
+    estado["links"] = links
+    caja = [l for l in links if "base_caja" in l.lower() or "base-caja" in l.lower()]
+    otros = [l for l in links if l not in caja]
+    for l in caja[-3:] + otros[:15]:
+        try:
+            rr = requests.get(l, headers=h, timeout=90)
+            rr.raise_for_status()
+            (carpeta / l.rsplit("/", 1)[-1]).write_bytes(rr.content)
+        except Exception as e:
+            estado[f"error_{l.rsplit('/', 1)[-1]}"] = str(e)[:100]
