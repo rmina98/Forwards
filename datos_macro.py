@@ -755,7 +755,8 @@ def explorar_fiscal(estado: dict):
     estado["links"] = links
     caja = [l for l in links if "base_caja" in l.lower() or "base-caja" in l.lower()]
     otros = [l for l in links if l not in caja]
-    for l in caja[-3:] + otros[:15]:
+    quiero = ("marzo_26.xlsx", "sector_publico_base_caja_febrero_2026.xlsx", "sector_publico_base_caja_diciembre_2025.xlsx")
+    for l in [l for l in links if l.rsplit("/", 1)[-1] in quiero]:
         try:
             rr = requests.get(l, headers=h, timeout=90)
             rr.raise_for_status()
