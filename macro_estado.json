@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-30T15:50:21",
+ "corrida": "2026-12-30T15:57:11",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-28 = 25.1875 (537 datos)",
@@ -79,7 +79,7 @@
  },
  "fiscal": {
   "links": 60,
-  "meses": "57 meses, último 2026-11-01",
+  "meses": "58 meses, último 2026-11-01",
   "nuevos_archivos": 3,
   "errores": {
    "sector_publico_base_caja_-_febrero_2024.xlsx": "sin la hoja mensual",
