@@ -137,7 +137,7 @@ def main():
     dm.bajar_itcrm(estado["itcrm"])
     estado["fiscal"] = {}
     try:
-        dm.explorar_fiscal(estado["fiscal"])
+        dm.bajar_fiscal(estado["fiscal"])
     except Exception as e:
         estado["fiscal"]["error"] = str(e)
     estado["tdi"] = {}

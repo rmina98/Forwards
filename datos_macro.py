@@ -739,27 +739,145 @@ def leer_tdi() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 # ---------------------------------------------------------------- Fiscal (Secretaría de Hacienda)
 URL_HACIENDA = "https://www.argentina.gob.ar/economia/sechacienda/infoestadistica"
+URL_NOTICIAS_HACIENDA = "https://www.argentina.gob.ar/node/85786/noticias"
+ARCHIVO_FISCAL = CARPETA / "fiscal_spn.csv"   # periodo, concepto, valor (millones de $ corrientes), archivo
+# concepto → cómo empieza el renglón en la hoja del informe mensual de ingresos y gastos (sin tildes)
+CONCEPTOS_FISCAL = {
+    "ingresos": "ingresos totales", "tributarios": "tributarios", "iva": "iva neto", "ganancias": "ganancias",
+    "aportes": "aportes y contribuciones", "cheque": "debitos y creditos", "der_expo": "derechos de exportacion",
+    "der_impo": "derechos de importacion",
+    "gasto_primario": "gastos primarios", "prestaciones": "prestaciones sociales",
+    "jubilaciones": "jubilaciones y pensiones contributivas", "auh": "asignacion universal",
+    "subsidios": "subsidios economicos", "funcionamiento": "gastos de funcionamiento", "salarios": "salarios",
+    "provincias": "transferencias corrientes a provincias", "universidades": "transferencias a universidades",
+    "capital": "gastos de capital",
+    "primario": "resultado primario", "intereses": "intereses netos", "financiero": "resultado financiero",
+}
 
 
-def explorar_fiscal(estado: dict):
-    """Busca en la página de información estadística de Hacienda los Excel del Sector Público base
-    caja y baja algunos para ver su formato."""
+def _norm_txt(v) -> str:
+    import unicodedata
+    return " ".join(unicodedata.normalize("NFKD", str(v)).encode("ascii", "ignore").decode().lower().split())
+
+
+def leer_fiscal_excel(contenido: bytes) -> dict:
+    import datetime as _dt
+    """Excel 'Sector Público Base Caja' → {periodo: {concepto: valor}} para el mes del informe y el mismo
+    mes del año anterior (hoja del informe mensual de ingresos y gastos: renglón + dos columnas de fecha)."""
+    import io
+    xl = pd.ExcelFile(io.BytesIO(contenido))
+    candidatos = []
+    for hoja in xl.sheet_names:
+        df = xl.parse(hoja, header=None)
+        if df.shape[1] < 8:
+            continue
+        # fila de encabezado con dos fechas en columnas vecinas
+        cols = None
+        for r in range(min(12, len(df))):
+            fila = list(df.iloc[r])
+            for c in range(len(fila) - 1):
+                a, b = fila[c], fila[c + 1]
+                if isinstance(a, (_dt.datetime, pd.Timestamp)) and isinstance(b, (_dt.datetime, pd.Timestamp)) \
+                        and a.month == b.month and a.year == b.year + 1:
+                    cols = (c, c + 1, pd.Timestamp(a).date().replace(day=1), pd.Timestamp(b).date().replace(day=1))
+                    break
+            if cols:
+                break
+        if not cols:
+            continue
+        ca, cb, pa, pb = cols
+        etiquetas = df.iloc[:, :ca].apply(lambda f: _norm_txt(" ".join(str(x) for x in f if pd.notna(x))), axis=1)
+        out = {pa: {}, pb: {}}
+        for k, inicio in CONCEPTOS_FISCAL.items():
+            filas = df[etiquetas.str.startswith(inicio)]
+            if filas.empty:
+                continue
+            f = filas.iloc[0]
+            for col, per in ((ca, pa), (cb, pb)):
+                try:
+                    out[per][k] = float(f[col])
+                except (TypeError, ValueError):
+                    pass
+        if not pd.isna(out[pa].get("primario", float("nan"))) and not pd.isna(out[pa].get("ingresos", float("nan"))):
+            candidatos.append((pa, {p_: {k: v for k, v in d_.items() if not pd.isna(v)} for p_, d_ in out.items()}))
+    # hay hojas viejas que quedaron en el archivo (ej. 2020 vs 2019): vale la del mes más reciente
+    return max(candidatos, key=lambda c: c[0])[1] if candidatos else {}
+
+
+def _links_fiscales(h: dict) -> list[str]:
+    """Excel del Sector Público base caja: los de la página de información estadística y los que vienen
+    en los comunicados mensuales de Hacienda (que tienen los meses más nuevos)."""
+    import re
+    links = set()
+    r = requests.get(URL_HACIENDA, headers=h, timeout=60)
+    links |= set(re.findall(r'href="([^"]+\.xlsx?)"', r.text, flags=re.I))
+    for pag in range(3):
+        try:
+            r = requests.get(URL_NOTICIAS_HACIENDA, params={"page": pag}, headers=h, timeout=60)
+            notas = set(re.findall(r'href="(/noticias/[^"]*sector-publico[^"]*)"', r.text, flags=re.I))
+            for n in notas:
+                rr = requests.get("https://www.argentina.gob.ar" + n, headers=h, timeout=60)
+                links |= set(re.findall(r'href="([^"]+\.xlsx?)"', rr.text, flags=re.I))
+                time.sleep(0.3)
+        except Exception:
+            pass
+    links = {l if l.startswith("http") else "https://www.argentina.gob.ar" + l for l in links}
+    return sorted(links)
+
+
+def bajar_fiscal(estado: dict, desde: int = 2023):
+    """Arma fiscal_spn.csv con cada Excel mensual (solo baja los que todavía no leyó)."""
     import re
     h = {"User-Agent": "Mozilla/5.0"}
-    carpeta = CARPETA / "crudos_fiscal"
-    carpeta.mkdir(exist_ok=True)
-    r = requests.get(URL_HACIENDA, headers=h, timeout=60)
-    r.raise_for_status()
-    links = sorted(set(re.findall(r'href="([^"]+\.xlsx?)"', r.text, flags=re.I)))
-    links = [l if l.startswith("http") else "https://www.argentina.gob.ar" + l for l in links]
-    estado["links"] = links
-    caja = [l for l in links if "base_caja" in l.lower() or "base-caja" in l.lower()]
-    otros = [l for l in links if l not in caja]
-    quiero = ("marzo_26.xlsx", "sector_publico_base_caja_febrero_2026.xlsx", "sector_publico_base_caja_diciembre_2025.xlsx")
-    for l in [l for l in links if l.rsplit("/", 1)[-1] in quiero]:
+    viejo = pd.read_csv(ARCHIVO_FISCAL) if ARCHIVO_FISCAL.exists() else pd.DataFrame(
+        columns=["periodo", "concepto", "valor", "archivo"])
+    leidos = set(viejo["archivo"]) if len(viejo) else set()
+    links = _links_fiscales(h)
+    # solo los de los últimos años (por la carpeta /AAAA/MM/ o por el año en el nombre)
+    def anio(l):
+        m = re.search(r"/(20\d\d)/\d\d/", l) or re.search(r"(20\d\d)", l.rsplit("/", 1)[-1])
+        return int(m.group(1)) if m else 0
+    links = [l for l in links if anio(l) >= desde]
+    estado["links"] = len(links)
+    filas, errores = [], {}
+    for l in links:
+        nombre = l.rsplit("/", 1)[-1]
+        if nombre in leidos:
+            continue
         try:
-            rr = requests.get(l, headers=h, timeout=90)
-            rr.raise_for_status()
-            (carpeta / l.rsplit("/", 1)[-1]).write_bytes(rr.content)
+            r = requests.get(l, headers=h, timeout=90)
+            r.raise_for_status()
+            d = leer_fiscal_excel(r.content)
+            if not d:
+                errores[nombre] = "sin la hoja mensual"
+                continue
+            for per, vals in d.items():
+                for k, v in vals.items():
+                    # el mes del informe pesa más que el "año anterior" de otro informe
+                    filas.append({"periodo": per.isoformat(), "concepto": k, "valor": v, "archivo": nombre,
+                                  "principal": per == max(d)})
         except Exception as e:
-            estado[f"error_{l.rsplit('/', 1)[-1]}"] = str(e)[:100]
+            errores[nombre] = str(e)[:100]
+        time.sleep(0.3)
+    nuevo = pd.DataFrame(filas)
+    if len(nuevo):
+        if "principal" not in viejo:
+            viejo["principal"] = True
+        df = pd.concat([viejo, nuevo], ignore_index=True)
+        df = df.sort_values(["principal"]).drop_duplicates(["periodo", "concepto"], keep="last")
+        # deja anotados los archivos ya leídos aunque no hayan aportado datos nuevos
+        df = df.sort_values(["periodo", "concepto"])
+        df.to_csv(ARCHIVO_FISCAL, index=False, float_format="%.10g")
+        estado["meses"] = f"{df.periodo.nunique()} meses, último {df.periodo.max()}"
+    estado["nuevos_archivos"] = len({f["archivo"] for f in filas})
+    if errores:
+        estado["errores"] = errores
+
+
+def leer_fiscal() -> pd.DataFrame:
+    """fiscal_spn.csv como tabla mensual: índice periodo (date), una columna por concepto (millones de $)."""
+    if not ARCHIVO_FISCAL.exists():
+        return pd.DataFrame()
+    d = pd.read_csv(ARCHIVO_FISCAL)
+    d["periodo"] = pd.to_datetime(d["periodo"]).dt.date
+    return d.pivot_table(index="periodo", columns="concepto", values="valor", aggfunc="last").sort_index()
