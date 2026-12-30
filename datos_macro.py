@@ -60,6 +60,12 @@ VARIABLES_BCRA = {
     "dep_plazo_uva_priv": 97,    # plazo fijo UVA del sector privado
     "dep_otros_priv": 98,        # otros depósitos del sector privado (vista = total − plazo − otros)
     "prestamos_privados": 117,   # préstamos en pesos al sector privado
+    # crédito al sector privado por línea: en pesos (millones de $) y en dólares (millones de US$)
+    "cred_ars_adelantos": 110, "cred_ars_documentos": 111, "cred_ars_hipotecarios": 112,
+    "cred_ars_prendarios": 113, "cred_ars_personales": 114, "cred_ars_tarjetas": 115, "cred_ars_otros": 116,
+    "cred_usd_adelantos": 118, "cred_usd_documentos": 119, "cred_usd_hipotecarios": 120,
+    "cred_usd_prendarios": 121, "cred_usd_personales": 122, "cred_usd_tarjetas": 123, "cred_usd_otros": 124,
+    "cred_usd_total": 125,
     "m2_privado_ia": 25,         # var. interanual del promedio móvil 30 días del M2 privado
     # --- dónde tienen los pesos los bancos (stocks, millones de $)
     "dep_pesos_total": 91,       # depósitos en pesos de los sectores público y privado no financieros

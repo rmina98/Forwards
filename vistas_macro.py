@@ -1068,27 +1068,82 @@ def vista_liquidez():
     st.caption("Tasas nominales anuales. Cuando faltan pesos, la tasa de 1 día se despega hacia arriba de la "
                "TAMAR. Abajo, el monto operado por día (billones de $).")
 
-    # ---- Bancos y Tesoro
-    g1, g2 = st.columns(2)
-    with g1:
-        st.markdown("#### Dónde tienen los pesos los bancos")
-        dep = rec(col("dep_pesos_total"))
-        fig = go.Figure()
-        for c, nombre, color in (("titulos_bancos", "Títulos (Lecaps, bonos)", CORAL),
-                                 ("prestamos_total", "Préstamos", "#1D9E75"),
-                                 ("liquidez", "Encajes + efectivo", AZUL)):
-            s_ = (col("encajes") + col("efectivo_bancos")) if c == "liquidez" else col(c)
-            r_ = (s_.reindex(dep.index) / dep * 100).dropna()
-            fig.add_trace(go.Scatter(x=list(r_.index), y=r_.values, name=nombre, mode="lines",
-                                     line=dict(color=color, width=2.2), hovertemplate="%{y:.1f}%"))
-        fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
-                          legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
-                          yaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", rangemode="tozero"))
-        _meses_es(fig, sorted({date(x.year, x.month, 1) for x in dep.index}), cada=cada if meses <= 6 else cada + 1)
-        _graf(fig, width="stretch", key="liq_bancos")
-        st.caption("Como % de los depósitos en pesos (sector público y privado). Con 2 años se ve el cambio de "
-                   "régimen: los bancos pasaron de tener casi todo en títulos y pases a prestarle al sector privado. "
-                   "Si encajes y títulos suben y los préstamos bajan, los bancos se están cubriendo.")
+    # ---- Crédito al sector privado: en pesos (real) y en dólares
+    st.markdown("#### Crédito al sector privado")
+    lineas = {"tarjetas": "Tarjetas", "personales": "Personales", "documentos": "Documentos",
+              "adelantos": "Adelantos", "hipotecarios": "Hipotecarios", "prendarios": "Prendarios", "otros": "Otros"}
+    ars_r = prom30(real(col("prestamos_privados")))
+    usd = prom30(col("cred_usd_total"))
+    if len(usd):
+        def var_n(s_, dias):
+            a = _hace_n(s_, dias)
+            return None if a is None else (float(s_.iloc[-1]) / a - 1) * 100
+        k1, k2 = st.columns(2)
+        k1.markdown(_caja("En pesos", _bn(float(col("prestamos_privados").iloc[-1])),
+                          f"real (CER, prom. 30 días): 30 días {_pct(var_n(ars_r, 30), signo=True)} · interanual "
+                          f"{_pct(var_n(ars_r, 365), signo=True)}",
+                          VERDE if (var_n(ars_r, 30) or 0) > 0 else ROJO), unsafe_allow_html=True)
+        k2.markdown(_caja("En dólares (prom. 30 días)", f"US$ {_num(float(col('cred_usd_total').iloc[-1]))} M",
+                          f"30 días {_pct(var_n(usd, 30), signo=True)} · interanual {_pct(var_n(usd, 365), signo=True)}",
+                          VERDE if (var_n(usd, 30) or 0) > 0 else ROJO), unsafe_allow_html=True)
+        g1, g2 = st.columns(2)
+        with g1:
+            st.markdown("##### Evolución (base 100 al inicio del período)")
+            fig = go.Figure()
+            for s_, nombre, color in ((ars_r, "En pesos, real", AZUL), (usd, "En dólares", "#1D9E75")):
+                r_ = rec(s_)
+                if len(r_):
+                    r_ = r_ / float(r_.iloc[0]) * 100
+                    fig.add_trace(go.Scatter(x=list(r_.index), y=r_.values, name=nombre, mode="lines",
+                                             line=dict(color=color, width=2.4), hovertemplate="%{y:.1f}"))
+            fig.add_hline(y=100, line=dict(color="rgba(128,128,128,.5)", width=1, dash="dot"))
+            fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                              legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                              yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
+            _meses_es(fig, [date(x.year, x.month, 1) for x in rec(usd).index], cada=cada if meses <= 6 else cada + 1)
+            _graf(fig, width="stretch", key="liq_credito")
+            st.caption("Promedio móvil de 30 días. En pesos, a pesos de hoy con el CER; en dólares, sin ajustar.")
+        with g2:
+            c1_, c2_ = st.columns([3, 2], vertical_alignment="bottom")
+            c1_.markdown("##### Qué línea empuja")
+            mon = c2_.segmented_control("Moneda", ["Pesos (real)", "Dólares"], default="Pesos (real)",
+                                        key="liq_cred_moneda", label_visibility="collapsed") or "Pesos (real)"
+            pre = "cred_ars_" if mon.startswith("Pesos") else "cred_usd_"
+            filas = []
+            for k, nombre in lineas.items():
+                s_ = col(pre + k)
+                if s_.empty:
+                    continue
+                s_ = prom30(real(s_) if pre == "cred_ars_" else s_)
+                r_ = rec(s_)
+                if len(r_) < 2 or float(r_.iloc[0]) == 0:
+                    continue
+                filas.append((nombre, (float(r_.iloc[-1]) / float(r_.iloc[0]) - 1) * 100,
+                              float(r_.iloc[-1]) - float(r_.iloc[0]), float(s_.iloc[-1])))
+            tot = sum(f_[3] for f_ in filas)
+            filas = [f_ for f_ in filas if f_[3] / tot > 0.002]  # saca líneas casi vacías (personales en US$)
+            filas.sort(key=lambda f_: f_[1])
+            vals = [f_[1] for f_ in filas]
+            ancho = max(max(vals), 0) - min(min(vals), 0) or 1
+            fig = go.Figure(go.Bar(
+                y=[f"{f_[0]} · {f_[3] / tot * 100:.0f}%" for f_ in filas], x=vals, orientation="h",
+                marker_color=[VERDE if v >= 0 else ROJO for v in vals],
+                text=[_pct(v, signo=True) for v in vals], textposition="outside", cliponaxis=False,
+                hovertemplate="%{y}: %{x:.1f}%<extra></extra>"))
+            fig.update_layout(height=340, margin=dict(l=0, r=10, t=30, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                              xaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", zeroline=True,
+                                         zerolinecolor="rgba(128,128,128,.6)",
+                                         range=[min(min(vals), 0) - 0.25 * ancho, max(max(vals), 0) + 0.2 * ancho]),
+                              showlegend=False)
+            _graf(fig, width="stretch", key="liq_cred_lineas")
+            st.caption("Variación en el período elegido (prom. 30 días" +
+                       (", real por CER)." if pre == "cred_ars_" else ", en dólares).") +
+                       " Al lado del nombre, el peso de cada línea en el total. Tarjetas y personales = consumo; "
+                       "documentos y adelantos = empresas" + ("; en dólares, documentos es sobre todo "
+                       "prefinanciación de exportaciones." if pre == "cred_usd_" else "."))
+
+    # ---- Tesoro
+    g2 = st.container()
     with g2:
         st.markdown("#### Pesos del Tesoro en el BCRA")
         t = rec(col("tesoro_pesos_bcra")) / 1e6
