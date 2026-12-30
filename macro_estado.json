@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-30T14:47:15",
+ "corrida": "2026-12-30T14:50:44",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-28 = 25.1875 (537 datos)",
@@ -81,6 +81,7 @@
   "historico": "ok (204288 bytes)",
   "ica_cuadros": "ok 2026-12-18 (576000 bytes)",
   "ica_anexo_cuadros": "ok 2026-12-18 (525824 bytes)",
+  "links_nivel4": [],
   "hojas": {
    "ica_anexo_cuadros.xls": {
     "Índice de cuadros": [
