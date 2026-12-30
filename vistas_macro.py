@@ -1554,10 +1554,11 @@ def vista_fiscal():
 
     def var_real(serie_real, meses):
         """Variación real de la suma de esos meses contra los mismos meses del año anterior."""
-        ant = [hace12(p) for p in meses]
-        if not all(p in serie_real.index for p in ant):
+        s_ = serie_real.dropna()
+        meses = [p for p in meses if p in s_.index and hace12(p) in s_.index]  # solo meses con dato en ambos años
+        if not meses:
             return None
-        a, b = serie_real.reindex(meses).sum(), serie_real.reindex(ant).sum()
+        a, b = s_.reindex(meses).sum(), s_.reindex([hace12(p) for p in meses]).sum()
         return None if b == 0 else (a / b - 1) * 100
 
     mes_txt = _periodo_txt(u, "ipc")
@@ -1565,7 +1566,9 @@ def vista_fiscal():
     faltan = [MESES_CORTO[m - 1] for m in range(1, u.month + 1) if date(u.year, m, 1) not in f.index]
     st.caption(f"Sector Público Nacional, base caja (Secretaría de Hacienda). Último dato: **{mes_txt}**. "
                f"Montos en billones de pesos de {mes_txt} (ajustados por IPC)."
-               + (f" Falta el Excel de {', '.join(faltan)}: el acumulado no lo incluye." if faltan else ""))
+               + (f" Falta el Excel de {', '.join(faltan)}: el acumulado no lo incluye." if faltan else "")
+               + (" Abril 2026 salió solo en .rar: están los totales del comunicado, no el detalle por partida."
+                  if u.year == 2026 else ""))
 
     # ---- Tarjetas
     def bn(x):
@@ -1604,7 +1607,6 @@ def vista_fiscal():
                          opacity=0.75, hovertemplate="$ %{y:.2f} bn"))
     fig.add_trace(go.Scatter(x=x, y=r["financiero"], name="Financiero (con intereses)", mode="lines+markers",
                              line=dict(color="#222", width=2), hovertemplate="$ %{y:.2f} bn"))
-    acum = r["primario"].rolling(12, min_periods=12).sum() / 12
     full = real["primario"].rolling(12, min_periods=11).mean().reindex(r.index)
     fig.add_trace(go.Scatter(x=x, y=full, name="Primario, promedio 12 meses", mode="lines",
                              line=dict(color=AZUL, width=2, dash="dot"), hovertemplate="$ %{y:.2f} bn"))
@@ -1655,7 +1657,8 @@ def vista_fiscal():
             v = var_real(real[k], meses_anio)
             if v is None:
                 continue
-            peso = real[k].reindex(meses_anio).sum() / total.reindex(meses_anio).sum() * 100
+            m_ok = [p for p in meses_anio if not pd.isna(real[k].get(p, float("nan")))]
+            peso = real[k].reindex(m_ok).sum() / total.reindex(m_ok).sum() * 100
             filas.append((NOMBRES_FISCAL[k], v, peso))
         filas.sort(key=lambda t: t[1])
         if filas:

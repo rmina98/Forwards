@@ -831,7 +831,12 @@ def _links_fiscales(h: dict) -> list[str]:
     return sorted(links)
 
 
-NOTAS_FISCAL_EXTRA = ["https://www.argentina.gob.ar/node/501781"]   # abril 2026
+NOTAS_FISCAL_EXTRA = []
+# meses que Hacienda publicó solo en .rar: los totales del comunicado (millones de $), sin el detalle por partida
+FISCAL_MANUAL = {
+    "2026-04-01": {"ingresos": 13411787, "gasto_primario": 12778943, "primario": 632844, "intereses": 364741,
+                   "financiero": 268103},   # https://www.argentina.gob.ar/node/501781
+}
 
 
 def bajar_fiscal(estado: dict, desde: int = 2023):
@@ -868,6 +873,13 @@ def bajar_fiscal(estado: dict, desde: int = 2023):
         except Exception as e:
             errores[nombre] = str(e)[:100]
         time.sleep(0.3)
+    for per, vals in FISCAL_MANUAL.items():
+        tiene = set(viejo.loc[viejo["periodo"] == per, "concepto"]) if len(viejo) else set()
+        tiene |= {f_["concepto"] for f_ in filas if f_["periodo"] == per}
+        for k, v in vals.items():
+            if k not in tiene:
+                filas.append({"periodo": per, "concepto": k, "valor": float(v), "archivo": "comunicado",
+                              "principal": False})
     nuevo = pd.DataFrame(filas)
     if len(nuevo):
         if "principal" not in viejo:

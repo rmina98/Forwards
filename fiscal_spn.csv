@@ -1049,6 +1049,11 @@ periodo,concepto,valor,archivo,principal
 2026-03-01,subsidios,258209,imig_marzo_20261.xlsx,True
 2026-03-01,tributarios,11051258.5,imig_marzo_20261.xlsx,True
 2026-03-01,universidades,369370.1,imig_marzo_20261.xlsx,True
+2026-04-01,financiero,268103,comunicado,False
+2026-04-01,gasto_primario,12778943,comunicado,False
+2026-04-01,ingresos,13411787,comunicado,False
+2026-04-01,intereses,364741,comunicado,False
+2026-04-01,primario,632844,comunicado,False
 2026-05-01,aportes,4736191.4,imig_mayo_2026.xlsx,True
 2026-05-01,auh,615417.7,imig_mayo_2026.xlsx,True
 2026-05-01,capital,183519,imig_mayo_2026.xlsx,True
