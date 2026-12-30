@@ -45,11 +45,10 @@ jobs:
           git config user.name "datos-macro-bot"
           git config user.email "actions@users.noreply.github.com"
           git add bcra.csv macro_estado.json
-          for f in indec.csv indec_rubros.csv indec_emae_sectores.csv indec_comercio.csv calendario_indec.csv rem_historico.csv itcrm.csv; do
+          for f in indec.csv indec_rubros.csv indec_emae_sectores.csv indec_comercio.csv calendario_indec.csv rem_historico.csv itcrm.csv indec_tdi_trimestral.csv indec_tdi_mensual.csv; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           git add indec_calendario_*.pdf 2>/dev/null || true
-          git add -A -- crudos_indec 2>/dev/null || true
           git add -A -- 'relevamiento-expectativas-mercado-tablas-*.xlsx' 2>/dev/null || true
           git diff --cached --quiet && echo "Sin cambios" && exit 0
           git commit -m "Datos BCRA $(TZ=America/Argentina/Buenos_Aires date +%Y-%m-%d)"

@@ -604,64 +604,125 @@ def leer_csv_fechas(archivo: Path) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- Términos del intercambio (INDEC, Excel)
 URL_TDI_HIST = "https://www.indec.gob.ar/ftp/cuadros/economia/sh_indices_comext_04.xls"
-URL_ICA_CUADROS = "https://www.indec.gob.ar/ftp/cuadros/economia/{nombre}_{d:%d_%m_%y}.xls"
-CARPETA_CRUDOS = CARPETA / "crudos_indec"   # Excel originales del INDEC (para leerlos y armar los CSV)
+URL_ICA_CUADROS = "https://www.indec.gob.ar/ftp/cuadros/economia/ica_cuadros_{d:%d_%m_%y}.xls"
+ARCHIVO_TDI_TRIM = CARPETA / "indec_tdi_trimestral.csv"   # índices base 2004=100, trimestrales desde 1986
+ARCHIVO_TDI_MENSUAL = CARPETA / "indec_tdi_mensual.csv"   # variación % i.a. del mes, de cada informe del ICA
+SERIES_TDI = ["expo_valor", "expo_precio", "expo_cantidad", "impo_valor", "impo_precio", "impo_cantidad", "tdi"]
 
 
-def bajar_tdi_crudos(estado: dict, cal: pd.DataFrame | None = None):
-    """Baja el histórico de índices de precios y cantidades del comercio exterior y los cuadros del
-    último informe del ICA (el nombre del archivo lleva la fecha de publicación, que sale del calendario)."""
-    CARPETA_CRUDOS.mkdir(exist_ok=True)
+def leer_tdi_historico(contenido: bytes) -> pd.DataFrame:
+    """sh_indices_comext_04.xls → periodo (primer día del trimestre) × índices de valor, precio,
+    cantidad (expo e impo) y términos del intercambio."""
+    import io
+    import re
+    df = pd.read_excel(io.BytesIO(contenido), header=None)
+    filas, anio = [], None
+    for r in df.itertuples(index=False):
+        a = str(r[0]).strip()
+        m = re.match(r"(\d{4})", a)
+        if m:
+            anio = int(m.group(1))
+        t = re.search(r"(\d)\s*º\s*trim", a)
+        if not t or anio is None:
+            continue
+        vals = [r[1], r[2], r[3], r[5], r[6], r[7], r[8]]
+        try:
+            vals = [float(v) for v in vals]
+        except (TypeError, ValueError):
+            continue
+        filas.append([date(anio, 3 * (int(t.group(1)) - 1) + 1, 1)] + vals)
+    return pd.DataFrame(filas, columns=["periodo"] + SERIES_TDI)
+
+
+def leer_tdi_mes(contenido: bytes) -> tuple[date | None, dict]:
+    """Cuadros del ICA → (mes del informe, variaciones % i.a. del mes: precio, cantidad y valor de
+    expo e impo, y términos del intercambio). Busca la hoja por su contenido (el número cambia)."""
+    import io
+    import re
+    xl = pd.ExcelFile(io.BytesIO(contenido))
+    periodo = None
+    titulo = " ".join(str(v) for v in xl.parse(xl.sheet_names[0], header=None, nrows=3).values.ravel() if pd.notna(v))
+    m = re.search(r"(" + "|".join(MESES) + r") de (\d{4})", titulo, flags=re.I)
+    if m:
+        periodo = date(int(m.group(2)), [x.lower() for x in MESES].index(m.group(1).lower()) + 1, 1)
+    for hoja in xl.sheet_names:
+        df = xl.parse(hoja, header=None)
+        col0 = df.iloc[:, 0].astype(str).str.strip().str.lower()
+        if not col0.str.startswith("términos del intercambio").any() or not (col0 == "exportación").any():
+            continue
+        def fila(nombre):
+            r = df[col0 == nombre]
+            return None if r.empty else r.iloc[0]
+        def num(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+        ex, im = fila("exportación"), fila("importación")
+        ti = df[col0.str.startswith("términos del intercambio")].iloc[0]
+        if ex is None or im is None:
+            continue
+        out = {"expo_valor": num(ex[1]), "expo_precio": num(ex[2]), "expo_cantidad": num(ex[3]),
+               "impo_valor": num(im[1]), "impo_precio": num(im[2]), "impo_cantidad": num(im[3]),
+               "tdi": num(ti[2])}
+        return periodo, out
+    return periodo, {}
+
+
+# informes del ICA de 2025 (antes de los calendarios que tenemos)
+FECHAS_ICA_EXTRA = [date(2025, 7, 17), date(2025, 8, 20), date(2025, 9, 18), date(2025, 10, 20),
+                    date(2025, 11, 19), date(2025, 12, 18)]
+
+
+def bajar_tdi(estado: dict, cal: pd.DataFrame | None = None):
+    """Histórico trimestral (Excel fijo) + variación interanual mensual de cada informe del ICA.
+    Lo mensual se va acumulando: solo baja los informes que todavía no están en el CSV."""
     h = {"User-Agent": "Mozilla/5.0"}
     try:
         r = requests.get(URL_TDI_HIST, headers=h, timeout=90)
         r.raise_for_status()
-        (CARPETA_CRUDOS / "sh_indices_comext_04.xls").write_bytes(r.content)
-        estado["historico"] = f"ok ({len(r.content)} bytes)"
+        tr = leer_tdi_historico(r.content)
+        tr.to_csv(ARCHIVO_TDI_TRIM, index=False, float_format="%.6g")
+        estado["trimestral"] = f"{len(tr)} trimestres, último {tr.periodo.max()}"
     except Exception as e:
-        estado["historico"] = f"error: {e}"
+        estado["trimestral"] = f"error: {e}"
+    viejo = pd.read_csv(ARCHIVO_TDI_MENSUAL) if ARCHIVO_TDI_MENSUAL.exists() else pd.DataFrame()
+    hechos = set(viejo["publicado"]) if len(viejo) else set()
     cal = leer_calendario() if cal is None else cal
-    fechas = sorted({f for f, k in zip(cal.fecha, cal.indicador) if k == "balanza" and f <= date.today()})
-    for f in fechas[-2:][::-1]:  # el último informe (y el anterior, por si el último no está)
-        ok = False
-        for nombre in ("ica_cuadros", "ica_anexo_cuadros"):
-            url = URL_ICA_CUADROS.format(nombre=nombre, d=f)
-            try:
-                r = requests.get(url, headers=h, timeout=90)
-                r.raise_for_status()
-                (CARPETA_CRUDOS / f"{nombre}.xls").write_bytes(r.content)
-                estado[nombre] = f"ok {f} ({len(r.content)} bytes)"
-                ok = True
-            except Exception as e:
-                estado[f"{nombre}_{f}"] = f"error: {e}"
-        if ok:
-            break
-    # la página del INDEC con las series mensuales: busca los Excel que linkea y los baja
-    try:
-        import re
-        r = requests.get("https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-2-41", headers=h, timeout=60)
-        links = sorted(set(re.findall(r'href="([^"]+\.xlsx?)"', r.text, flags=re.I)))
-        estado["links_nivel4"] = links
-        for l in links:
-            url = l if l.startswith("http") else "https://www.indec.gob.ar" + ("" if l.startswith("/") else "/") + l
-            nombre = url.rsplit("/", 1)[-1]
-            try:
-                rr = requests.get(url, headers=h, timeout=90)
-                rr.raise_for_status()
-                (CARPETA_CRUDOS / nombre).write_bytes(rr.content)
-            except Exception as e:
-                estado[f"link_{nombre}"] = f"error: {e}"
-    except Exception as e:
-        estado["nivel4"] = f"error: {e}"
-    # para explorar: hojas y primeras filas de cada Excel
-    estado["hojas"] = {}
-    for p in sorted(list(CARPETA_CRUDOS.glob("*.xls")) + list(CARPETA_CRUDOS.glob("*.xlsx"))):
+    fechas = sorted(set(FECHAS_ICA_EXTRA) | {f for f, k in zip(cal.fecha, cal.indicador)
+                                             if k == "balanza" and f <= date.today()})
+    nuevos, errores = [], {}
+    for f in fechas:
+        if f.isoformat() in hechos:
+            continue
         try:
-            xl = pd.ExcelFile(p)
-            estado["hojas"][p.name] = {}
-            for hoja in xl.sheet_names:
-                df = xl.parse(hoja, header=None, nrows=14)
-                estado["hojas"][p.name][hoja] = [" | ".join(str(v)[:40] for v in fila if pd.notna(v))
-                                                 for fila in df.itertuples(index=False)][:14]
+            r = requests.get(URL_ICA_CUADROS.format(d=f), headers=h, timeout=90)
+            r.raise_for_status()
+            per, vals = leer_tdi_mes(r.content)
+            if per is None or not vals:
+                errores[f.isoformat()] = "no encontré el cuadro"
+                continue
+            nuevos.append({"periodo": per.isoformat(), "publicado": f.isoformat(), **vals})
         except Exception as e:
-            estado["hojas"][p.name] = f"error: {e}"
+            errores[f.isoformat()] = str(e)[:120]
+        time.sleep(0.5)
+    df = pd.concat([viejo, pd.DataFrame(nuevos)], ignore_index=True) if nuevos else viejo
+    if len(df):
+        df = df.sort_values("publicado").drop_duplicates("periodo", keep="last").sort_values("periodo")
+        df.to_csv(ARCHIVO_TDI_MENSUAL, index=False, float_format="%.6g")
+        estado["mensual"] = f"{len(df)} meses, último {df.periodo.max()} ({len(nuevos)} nuevos)"
+    if errores:
+        estado["errores"] = errores
+
+
+def leer_tdi() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(trimestral, mensual) con periodo como date. Vacíos si no están."""
+    out = []
+    for p in (ARCHIVO_TDI_TRIM, ARCHIVO_TDI_MENSUAL):
+        if p.exists():
+            d = pd.read_csv(p)
+            d["periodo"] = pd.to_datetime(d["periodo"]).dt.date
+            out.append(d.set_index("periodo").sort_index())
+        else:
+            out.append(pd.DataFrame())
+    return out[0], out[1]
