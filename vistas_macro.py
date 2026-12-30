@@ -861,6 +861,79 @@ def vista_actividad():
                    "sumas de la base del INDEC por país y producto; pueden diferir levemente del informe ICA por "
                    "los datos bajo secreto estadístico.")
         _externo_por_sector(com)
+    _terminos_intercambio()
+
+
+def _terminos_intercambio():
+    """Términos del intercambio: índice trimestral (base 2004=100) y, mes a mes, cuánto de la variación
+    interanual de exportaciones e importaciones fue precio y cuánto cantidad."""
+    tr, me = dm.leer_tdi()
+    if tr.empty and me.empty:
+        return
+    st.markdown("#### Términos del intercambio")
+    if len(me):
+        u = me.index[-1]
+        t_ = me.iloc[-1]
+        cajas = [_caja(f"Términos del intercambio {_periodo_txt(u, 'ipc')}", _pct(t_.tdi, signo=True),
+                       "interanual · precios de lo que vendemos vs. lo que compramos",
+                       VERDE if t_.tdi > 0 else ROJO),
+                 _caja("Exportaciones", f"precio {_pct(t_.expo_precio, signo=True)}",
+                       f"cantidad {_pct(t_.expo_cantidad, signo=True)} · valor {_pct(t_.expo_valor, signo=True)} (i.a.)"),
+                 _caja("Importaciones", f"precio {_pct(t_.impo_precio, signo=True)}",
+                       f"cantidad {_pct(t_.impo_cantidad, signo=True)} · valor {_pct(t_.impo_valor, signo=True)} (i.a.)")]
+        if len(tr):
+            ut = tr.index[-1]
+            prom = float(tr.loc[tr.index >= date(2004, 1, 1), "tdi"].mean())
+            cajas.append(_caja(f"Índice {(ut.month - 1) // 3 + 1}T-{ut.year % 100} (base 2004 = 100)",
+                               _num(float(tr.tdi.iloc[-1]), 1),
+                               f"{f'{(tr.tdi.iloc[-1] / prom - 1) * 100:+.0f}'}% vs promedio 2004-hoy"))
+        for c, h in zip(st.columns(len(cajas)), cajas):
+            c.markdown(h, unsafe_allow_html=True)
+    g1, g2 = st.columns(2)
+    with g1:
+        st.markdown("##### Índices de precios (trimestral, base 2004 = 100)")
+        if len(tr):
+            d = tr[tr.index >= date(2004, 1, 1)]
+            fig = go.Figure()
+            for c, nombre, color, ancho in (("tdi", "Términos del intercambio", "#222", 2.6),
+                                            ("expo_precio", "Precios de exportación", AZUL, 1.6),
+                                            ("impo_precio", "Precios de importación", CORAL, 1.6)):
+                fig.add_trace(go.Scatter(x=list(d.index), y=d[c].values, name=nombre, mode="lines",
+                                         line=dict(color=color, width=ancho), hovertemplate="%{y:.1f}"))
+            fig.add_hline(y=100, line=dict(color="rgba(128,128,128,.5)", width=1, dash="dot"))
+            fig.update_layout(height=360, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                              legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                              yaxis=dict(gridcolor="rgba(128,128,128,.18)"))
+            marcas = [x for x in d.index if x.month == 1 and x.year % 2 == 0]
+            fig.update_xaxes(tickmode="array", tickvals=marcas, ticktext=[str(x.year) for x in marcas])
+            _graf(fig, width="stretch", key="act_tdi_hist")
+            st.caption("Términos del intercambio = precios de exportación / precios de importación. Arriba de 100: "
+                       "con lo que exportamos compramos más que en 2004.")
+    with g2:
+        c1_, c2_ = st.columns([3, 2], vertical_alignment="bottom")
+        c1_.markdown("##### ¿Precio o cantidad? (interanual)")
+        fl = c2_.segmented_control("Flujo", ["Exportaciones", "Importaciones"], default="Exportaciones",
+                                   key="act_tdi_flujo", label_visibility="collapsed") or "Exportaciones"
+        if len(me):
+            p = "expo" if fl == "Exportaciones" else "impo"
+            x = [_periodo_txt(i, "ipc").replace(" 20", "-") for i in me.index]
+            fig = go.Figure()
+            fig.add_trace(go.Bar(x=x, y=me[f"{p}_precio"], name="Precio", marker_color=AZUL,
+                                 hovertemplate="%{y:+.1f}%"))
+            fig.add_trace(go.Bar(x=x, y=me[f"{p}_cantidad"], name="Cantidad", marker_color="#1D9E75",
+                                 hovertemplate="%{y:+.1f}%"))
+            fig.add_trace(go.Scatter(x=x, y=me[f"{p}_valor"], name="Valor (US$)", mode="lines+markers",
+                                     line=dict(color="#222", width=2), hovertemplate="%{y:+.1f}%"))
+            fig.add_trace(go.Scatter(x=x, y=me["tdi"], name="Términos del intercambio", mode="lines",
+                                     line=dict(color=CORAL, width=1.6, dash="dot"), hovertemplate="%{y:+.1f}%"))
+            fig.update_layout(height=360, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified", barmode="group",
+                              legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                              yaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", zeroline=True,
+                                         zerolinecolor="rgba(128,128,128,.6)"))
+            _graf(fig, width="stretch", key="act_tdi_mes")
+            st.caption("Variación interanual de cada mes, según el informe del ICA (INDEC). El valor en dólares "
+                       "≈ precio × cantidad: si sube por precio, mejoró el contexto; si sube por cantidad, se "
+                       "vendió (o compró) más volumen.")
 
 
 RUBRO_CORTO = {"PRODUCTOS PRIMARIOS": "Primarios", "MANUFACTURAS DE ORIGEN AGROPECUARIO (MOA)": "MOA",
