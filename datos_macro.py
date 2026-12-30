@@ -821,8 +821,17 @@ def _links_fiscales(h: dict) -> list[str]:
                 time.sleep(0.3)
         except Exception:
             pass
+    for n in NOTAS_FISCAL_EXTRA:  # comunicados que no aparecen en el listado
+        try:
+            rr = requests.get(n, headers=h, timeout=60)
+            links |= set(re.findall(r'href="([^"]+\.xlsx?)"', rr.text, flags=re.I))
+        except Exception:
+            pass
     links = {l if l.startswith("http") else "https://www.argentina.gob.ar" + l for l in links}
     return sorted(links)
+
+
+NOTAS_FISCAL_EXTRA = ["https://www.argentina.gob.ar/node/501781"]   # abril 2026
 
 
 def bajar_fiscal(estado: dict, desde: int = 2023):

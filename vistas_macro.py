@@ -1521,3 +1521,159 @@ def vista_resumen():
     else:
         st.markdown(f'<div class="tl">{_items_proximos(prox, rem, hoy)}</div>', unsafe_allow_html=True)
         st.button("Ver el calendario completo →", key="ir_cal", on_click=_ir_a, args=("Calendario",), type="tertiary")
+
+
+# ---------------------------------------------------------------- Fiscal
+NOMBRES_FISCAL = {
+    "jubilaciones": "Jubilaciones y pensiones", "auh": "AUH", "prestaciones": "Prestaciones sociales (total)",
+    "subsidios": "Subsidios económicos", "salarios": "Salarios", "funcionamiento": "Funcionamiento (total)",
+    "provincias": "Transferencias a provincias", "universidades": "Universidades", "capital": "Obra pública (capital)",
+    "intereses": "Intereses",
+    "iva": "IVA", "ganancias": "Ganancias", "aportes": "Aportes y contribuciones", "cheque": "Débitos y créditos",
+    "der_expo": "Derechos de exportación", "der_impo": "Derechos de importación", "tributarios": "Tributarios (total)",
+}
+
+
+@st.cache_data(show_spinner=False)
+def _datos_fiscal(m_fiscal: float, m_indec: float):
+    return dm.leer_fiscal(), dm.leer_indec()
+
+
+def vista_fiscal():
+    st.markdown(CSS, unsafe_allow_html=True)
+    f, ind = _datos_fiscal(_mtime(dm.ARCHIVO_FISCAL), _mtime(dm.ARCHIVO_INDEC))
+    if f.empty:
+        st.warning("Todavía no están los datos fiscales: los baja el robot 'Datos macro' de GitHub.")
+        return
+    ipc = _serie(ind, "ipc", "nivel")
+    f = f[f.index.isin(ipc.index)]
+    u = f.index[-1]
+    deflactor = float(ipc.loc[u]) / ipc.reindex(f.index)
+    real = f.mul(deflactor, axis=0) / 1e6          # billones de $ de este mes
+    hace12 = lambda p: date(p.year - 1, p.month, 1)
+
+    def var_real(serie_real, meses):
+        """Variación real de la suma de esos meses contra los mismos meses del año anterior."""
+        ant = [hace12(p) for p in meses]
+        if not all(p in serie_real.index for p in ant):
+            return None
+        a, b = serie_real.reindex(meses).sum(), serie_real.reindex(ant).sum()
+        return None if b == 0 else (a / b - 1) * 100
+
+    mes_txt = _periodo_txt(u, "ipc")
+    meses_anio = [p for p in f.index if p.year == u.year]
+    faltan = [MESES_CORTO[m - 1] for m in range(1, u.month + 1) if date(u.year, m, 1) not in f.index]
+    st.caption(f"Sector Público Nacional, base caja (Secretaría de Hacienda). Último dato: **{mes_txt}**. "
+               f"Montos en billones de pesos de {mes_txt} (ajustados por IPC)."
+               + (f" Falta el Excel de {', '.join(faltan)}: el acumulado no lo incluye." if faltan else ""))
+
+    # ---- Tarjetas
+    def bn(x):
+        return f"$ {_num(x, 2)} bn"
+    prim, fin = real["primario"], real["financiero"]
+    cajas = [
+        _caja(f"Resultado primario {mes_txt}", bn(prim.loc[u]),
+              f"mismo mes {u.year - 1}: {bn(prim.get(hace12(u), float('nan')))}" if hace12(u) in prim.index else "",
+              VERDE if prim.loc[u] > 0 else ROJO),
+        _caja(f"Resultado financiero {mes_txt}", bn(fin.loc[u]), f"después de intereses por {bn(real['intereses'].loc[u])}",
+              VERDE if fin.loc[u] > 0 else ROJO),
+        _caja(f"Acumulado {u.year}", f"{bn(prim.reindex(meses_anio).sum())}",
+              f"primario · financiero {bn(fin.reindex(meses_anio).sum())}",
+              VERDE if prim.reindex(meses_anio).sum() > 0 else ROJO),
+    ]
+    vi, vg = var_real(real["ingresos"], meses_anio), var_real(real["gasto_primario"], meses_anio)
+    if vi is not None and vg is not None:
+        cajas.append(_caja(f"Ingresos / gasto primario {u.year}", f"{_pct(vi, signo=True)} / {_pct(vg, signo=True)}",
+                           "variación real del acumulado vs. mismos meses del año anterior",
+                           VERDE if vi > vg else ROJO))
+    for c, h in zip(st.columns(len(cajas)), cajas):
+        c.markdown(h, unsafe_allow_html=True)
+
+    c1, c2 = st.columns([5, 1], vertical_alignment="bottom")
+    periodo = c2.selectbox("Período", ["1 año", "2 años", "3 años"], index=1, key="fis_periodo",
+                           label_visibility="collapsed")
+    anios = int(periodo.split()[0])
+    desde = date(u.year - anios, u.month, 1)
+    r = real[real.index > desde]
+
+    # ---- Resultado mes a mes
+    c1.markdown("#### Resultado mes a mes")
+    x = list(r.index)
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=x, y=r["primario"], name="Primario", marker_color=[VERDE if v >= 0 else ROJO for v in r["primario"]],
+                         opacity=0.75, hovertemplate="$ %{y:.2f} bn"))
+    fig.add_trace(go.Scatter(x=x, y=r["financiero"], name="Financiero (con intereses)", mode="lines+markers",
+                             line=dict(color="#222", width=2), hovertemplate="$ %{y:.2f} bn"))
+    acum = r["primario"].rolling(12, min_periods=12).sum() / 12
+    full = real["primario"].rolling(12, min_periods=11).mean().reindex(r.index)
+    fig.add_trace(go.Scatter(x=x, y=full, name="Primario, promedio 12 meses", mode="lines",
+                             line=dict(color=AZUL, width=2, dash="dot"), hovertemplate="$ %{y:.2f} bn"))
+    fig.update_layout(height=380, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                      legend=dict(orientation="h", y=1.12, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                      yaxis=dict(ticksuffix=" bn", gridcolor="rgba(128,128,128,.18)", zeroline=True,
+                                 zerolinecolor="rgba(128,128,128,.6)"))
+    _meses_es(fig, x, cada=2 if anios == 1 else 3 if anios == 2 else 6)
+    _graf(fig, width="stretch", key="fis_resultado")
+    st.caption("Diciembre suele dar déficit por el aguinaldo; por eso sirve mirar el promedio de 12 meses.")
+
+    g1, g2 = st.columns(2)
+    # ---- Ingresos vs gastos
+    with g1:
+        st.markdown("#### Ingresos vs. gasto primario")
+        fig = go.Figure()
+        for c, nombre, color in (("ingresos", "Ingresos", AZUL), ("gasto_primario", "Gasto primario", CORAL)):
+            s3 = real[c].rolling(3, min_periods=3).sum()
+            ia = ((s3 / s3.shift(12)) - 1) * 100
+            ia = ia[(ia.index > desde)]
+            # solo si los 12 meses previos están completos (si falta un mes, el shift no es interanual)
+            ok = [p for p in ia.index if hace12(p) in real.index]
+            ia = ia.reindex(ok).dropna()
+            fig.add_trace(go.Scatter(x=list(ia.index), y=ia.values, name=nombre, mode="lines+markers",
+                                     line=dict(color=color, width=2.2), hovertemplate="%{y:+.1f}%"))
+        fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                          legend=dict(orientation="h", y=1.14, x=0), plot_bgcolor="rgba(0,0,0,0)",
+                          yaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", zeroline=True,
+                                     zerolinecolor="rgba(128,128,128,.6)"))
+        _meses_es(fig, x, cada=2 if anios == 1 else 3 if anios == 2 else 6)
+        _graf(fig, width="stretch", key="fis_ing_gas")
+        st.caption("Variación real interanual de los últimos 3 meses (suaviza vencimientos y aguinaldo). Si los "
+                   "ingresos crecen más que el gasto, el superávit sale de recaudar más; si no, de gastar menos.")
+
+    # ---- En qué se gasta / de dónde vienen los ingresos
+    with g2:
+        c1_, c2_ = st.columns([3, 2], vertical_alignment="bottom")
+        lado = c2_.segmented_control("Lado", ["Gastos", "Ingresos"], default="Gastos", key="fis_lado",
+                                     label_visibility="collapsed") or "Gastos"
+        c1_.markdown("#### En qué se gasta" if lado == "Gastos" else "#### De dónde vienen los ingresos")
+        claves = ["jubilaciones", "auh", "subsidios", "salarios", "provincias", "universidades", "capital",
+                  "intereses"] if lado == "Gastos" else ["iva", "ganancias", "aportes", "cheque", "der_expo", "der_impo"]
+        total = real["gasto_primario"] + real["intereses"] if lado == "Gastos" else real["ingresos"]
+        filas = []
+        for k in claves:
+            if k not in real:
+                continue
+            v = var_real(real[k], meses_anio)
+            if v is None:
+                continue
+            peso = real[k].reindex(meses_anio).sum() / total.reindex(meses_anio).sum() * 100
+            filas.append((NOMBRES_FISCAL[k], v, peso))
+        filas.sort(key=lambda t: t[1])
+        if filas:
+            vals = [t[1] for t in filas]
+            ancho = max(max(vals), 0) - min(min(vals), 0) or 1
+            fig = go.Figure(go.Bar(
+                y=[f"{t[0]} · {t[2]:.0f}%" for t in filas], x=vals, orientation="h",
+                marker_color=[(ROJO if v < 0 else VERDE) if lado == "Ingresos" else (VERDE if v < 0 else ROJO)
+                              for v in vals],
+                text=[_pct(v, signo=True) for v in vals], textposition="outside", cliponaxis=False,
+                hovertemplate="%{y}: %{x:+.1f}%<extra></extra>"))
+            fig.update_layout(height=340, margin=dict(l=0, r=10, t=30, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                              showlegend=False,
+                              xaxis=dict(ticksuffix="%", gridcolor="rgba(128,128,128,.18)", zeroline=True,
+                                         zerolinecolor="rgba(128,128,128,.6)",
+                                         range=[min(min(vals), 0) - 0.25 * ancho, max(max(vals), 0) + 0.2 * ancho]))
+            _graf(fig, width="stretch", key="fis_partidas")
+        st.caption(f"Variación real del acumulado {u.year} contra los mismos meses de {u.year - 1}. Al lado del "
+                   "nombre, el peso en el total" + (" del gasto (primario + intereses)." if lado == "Gastos"
+                                                    else " de los ingresos.") +
+                   (" Rojo: gasto que crece; verde: gasto que baja." if lado == "Gastos" else ""))

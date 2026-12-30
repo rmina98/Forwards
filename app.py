@@ -82,12 +82,12 @@ venc_hd = hd.set_index("ticker").vencimiento
 # Dos niveles: área (Renta fija, Macro, ...) → sección. Solo se calcula la sección elegida.
 AREAS = {
     "Renta fija": ["Monitor", "Forwards", "Curvas", "Break-even", "Swap", "Opción duales", "Canje MEP/Cable"],
-    "Macro": ["Resumen", "Calendario", "Inflación", "Dólar", "Actividad", "Liquidez"],
+    "Macro": ["Resumen", "Calendario", "Inflación", "Dólar", "Actividad", "Liquidez", "Fiscal"],
 }
 ICONOS_AREA = {"Renta fija": "📈", "Macro": "🌎"}
-ICONOS_SECCION = {"Resumen": "🧭", "Calendario": "📅", "Inflación": "🔥", "Dólar": "💵", "Actividad": "🏭", "Liquidez": "💧", "Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
+ICONOS_SECCION = {"Resumen": "🧭", "Fiscal": "🏛️", "Calendario": "📅", "Inflación": "🔥", "Dólar": "💵", "Actividad": "🏭", "Liquidez": "💧", "Monitor": "📋", "Forwards": "⏩", "Curvas": "〰️", "Break-even": "⚖️", "Swap": "🔁",
                   "Opción duales": "🎯", "Canje MEP/Cable": "💱"}
-TITULOS = {"Resumen": "Resumen macro", "Calendario": "Calendario y datos del INDEC", "Inflación": "Inflación", "Dólar": "Dólar, reservas y tipo de cambio real", "Actividad": "Actividad, salarios, consumo y sector externo", "Liquidez": "Liquidez del sistema", "Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
+TITULOS = {"Resumen": "Resumen macro", "Fiscal": "Resultado fiscal del Sector Público Nacional", "Calendario": "Calendario y datos del INDEC", "Inflación": "Inflación", "Dólar": "Dólar, reservas y tipo de cambio real", "Actividad": "Actividad, salarios, consumo y sector externo", "Liquidez": "Liquidez del sistema", "Forwards": "Forwards implícitas", "Curvas": "Curvas de rendimiento",
            "Opción duales": "Opción TAMAR de los duales", "Canje MEP/Cable": "Canje MEP / Cable",
            "Monitor": "Monitor de pesos", "Break-even": "Break-evens", "Swap": "Swap entre bonos"}
 
@@ -144,6 +144,8 @@ if area == "Macro":  # no necesita precios de 1816: se dibuja y termina acá
         vm.vista_actividad()
     elif seccion == "Liquidez":
         vm.vista_liquidez()
+    elif seccion == "Fiscal":
+        vm.vista_fiscal()
     st.stop()
 
 # Barra de parámetros: estado de precios a la izquierda, controles a la derecha
