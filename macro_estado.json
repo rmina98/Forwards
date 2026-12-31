@@ -1,11 +1,11 @@
 {
- "corrida": "2026-12-30T20:16:34",
+ "corrida": "2026-12-31T02:36:45",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
-  "tamar": "último 2026-12-28 = 25.1875 (537 datos)",
-  "badlar": "último 2026-12-28 = 23.0000 (721 datos)",
-  "tc_mayorista": "último 2026-12-29 = 1,629.9718 (722 datos)",
-  "reservas": "último 2026-12-24 = 52,978.0000 (720 datos)",
+  "tamar": "último 2026-12-29 = 25.5000 (538 datos)",
+  "badlar": "último 2026-12-29 = 24.5000 (722 datos)",
+  "tc_mayorista": "último 2026-12-30 = 1,628.8050 (723 datos)",
+  "reservas": "último 2026-12-28 = 52,765.0000 (721 datos)",
   "inflacion_mensual": "último 2026-11-30 = 1.5000 (35 datos)"
  },
  "indec": {
@@ -75,7 +75,7 @@
    "ITCRB URUGUAY"
   ],
   "hoja_usada": "ITCRM y bilaterales",
-  "itcrm": "10955 datos, último 2026-12-29 = 81.42"
+  "itcrm": "10956 datos, último 2026-12-30 = 81.26"
  },
  "fiscal": {
   "links": 60,
