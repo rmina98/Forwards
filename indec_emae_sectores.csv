@@ -1,196 +1,5 @@
 periodo,codigo,descripcion,valor
-2023-01-01,T_S,Impuestos netos de subsidios,0.175464
-2023-01-01,C,Explotación de minas y canteras,12.2785
-2023-01-01,D,Industria manufacturera,7.64803
-2023-01-01,E,"Electricidad, gas y agua",1.31644
-2023-01-01,F,Construcción,5.6981
-2023-01-01,G,"Comercio mayorista, minorista y reparaciones",5.50053
-2023-01-01,H,Hoteles y restaurantes,8.08621
-2023-01-01,I,Transporte y comunicaciones,3.65028
-2023-01-01,A,"Agricultura, ganadería, caza y silvicultura",-21.2655
-2023-01-01,J,Intermediación financiera,-2.28905
-2023-01-01,K,"Actividades inmobiliarias, empresariales y de alquiler",3.16102
-2023-01-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,1.82248
-2023-01-01,M,Enseñanza,2.682
-2023-01-01,N,Servicios sociales y de salud,0.854046
-2023-01-01,O,"Otras actividades de servicios comunitarios, sociales y personales",5.82977
-2023-01-01,B,Pesca,64.1719
-2023-02-01,O,"Otras actividades de servicios comunitarios, sociales y personales",4.40602
-2023-02-01,A,"Agricultura, ganadería, caza y silvicultura",-12.0854
-2023-02-01,B,Pesca,-16.6443
-2023-02-01,C,Explotación de minas y canteras,11.3325
-2023-02-01,D,Industria manufacturera,-1.74092
-2023-02-01,E,"Electricidad, gas y agua",5.71956
-2023-02-01,F,Construcción,0.482955
-2023-02-01,G,"Comercio mayorista, minorista y reparaciones",0.97798
-2023-02-01,H,Hoteles y restaurantes,5.54621
-2023-02-01,I,Transporte y comunicaciones,-0.0182265
-2023-02-01,J,Intermediación financiera,-3.93974
-2023-02-01,K,"Actividades inmobiliarias, empresariales y de alquiler",1.54551
-2023-02-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,1.79694
-2023-02-01,M,Enseñanza,2.45327
-2023-02-01,N,Servicios sociales y de salud,0.50623
-2023-02-01,T_S,Impuestos netos de subsidios,-3.58592
-2023-03-01,H,Hoteles y restaurantes,6.06693
-2023-03-01,A,"Agricultura, ganadería, caza y silvicultura",-17.9513
-2023-03-01,B,Pesca,-6.68826
-2023-03-01,C,Explotación de minas y canteras,9.10719
-2023-03-01,D,Industria manufacturera,3.35062
-2023-03-01,E,"Electricidad, gas y agua",13.0291
-2023-03-01,F,Construcción,4.12547
-2023-03-01,G,"Comercio mayorista, minorista y reparaciones",4.57819
-2023-03-01,I,Transporte y comunicaciones,-1.07442
-2023-03-01,J,Intermediación financiera,-2.25381
-2023-03-01,K,"Actividades inmobiliarias, empresariales y de alquiler",2.78033
-2023-03-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,1.74036
-2023-03-01,M,Enseñanza,2.73144
-2023-03-01,N,Servicios sociales y de salud,1.12543
-2023-03-01,O,"Otras actividades de servicios comunitarios, sociales y personales",2.30473
-2023-03-01,T_S,Impuestos netos de subsidios,-0.739477
-2023-04-01,T_S,Impuestos netos de subsidios,-5.54615
-2023-04-01,A,"Agricultura, ganadería, caza y silvicultura",-39.9977
-2023-04-01,B,Pesca,-67.4757
-2023-04-01,C,Explotación de minas y canteras,6.89099
-2023-04-01,D,Industria manufacturera,1.24089
-2023-04-01,E,"Electricidad, gas y agua",-4.10022
-2023-04-01,F,Construcción,0.431938
-2023-04-01,G,"Comercio mayorista, minorista y reparaciones",1.24722
-2023-04-01,H,Hoteles y restaurantes,-0.919766
-2023-04-01,I,Transporte y comunicaciones,-3.2919
-2023-04-01,J,Intermediación financiera,-4.13747
-2023-04-01,K,"Actividades inmobiliarias, empresariales y de alquiler",1.6171
-2023-04-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,1.90046
-2023-04-01,M,Enseñanza,2.63591
-2023-04-01,N,Servicios sociales y de salud,1.43587
-2023-04-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.54698
-2023-05-01,N,Servicios sociales y de salud,1.5248
-2023-05-01,A,"Agricultura, ganadería, caza y silvicultura",-49.0622
-2023-05-01,B,Pesca,-17.1588
-2023-05-01,C,Explotación de minas y canteras,6.62765
-2023-05-01,D,Industria manufacturera,-0.453852
-2023-05-01,E,"Electricidad, gas y agua",-7.61548
-2023-05-01,F,Construcción,0.899448
-2023-05-01,G,"Comercio mayorista, minorista y reparaciones",2.15215
-2023-05-01,T_S,Impuestos netos de subsidios,-2.61315
-2023-05-01,H,Hoteles y restaurantes,1.63838
-2023-05-01,I,Transporte y comunicaciones,-3.38391
-2023-05-01,J,Intermediación financiera,-3.42299
-2023-05-01,K,"Actividades inmobiliarias, empresariales y de alquiler",1.39261
-2023-05-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.15861
-2023-05-01,M,Enseñanza,2.67737
-2023-05-01,O,"Otras actividades de servicios comunitarios, sociales y personales",2.62901
-2023-06-01,H,Hoteles y restaurantes,1.72654
-2023-06-01,A,"Agricultura, ganadería, caza y silvicultura",-43.9706
-2023-06-01,B,Pesca,7.8388
-2023-06-01,C,Explotación de minas y canteras,9.11511
-2023-06-01,D,Industria manufacturera,-5.21453
-2023-06-01,E,"Electricidad, gas y agua",-7.44362
-2023-06-01,F,Construcción,0.631336
-2023-06-01,G,"Comercio mayorista, minorista y reparaciones",1.20883
-2023-06-01,I,Transporte y comunicaciones,-3.34898
-2023-06-01,J,Intermediación financiera,-4.29171
-2023-06-01,K,"Actividades inmobiliarias, empresariales y de alquiler",1.68164
-2023-06-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.08715
-2023-06-01,M,Enseñanza,2.72237
-2023-06-01,N,Servicios sociales y de salud,1.52136
-2023-06-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.70483
-2023-06-01,T_S,Impuestos netos de subsidios,-5.19686
-2023-07-01,A,"Agricultura, ganadería, caza y silvicultura",-14.0175
-2023-07-01,B,Pesca,20.5047
-2023-07-01,C,Explotación de minas y canteras,7.98948
-2023-07-01,D,Industria manufacturera,-2.7706
-2023-07-01,E,"Electricidad, gas y agua",-0.587819
-2023-07-01,F,Construcción,-0.492373
-2023-07-01,G,"Comercio mayorista, minorista y reparaciones",-0.827865
-2023-07-01,H,Hoteles y restaurantes,7.85735
-2023-07-01,M,Enseñanza,2.24375
-2023-07-01,I,Transporte y comunicaciones,-0.759596
-2023-07-01,J,Intermediación financiera,-1.0694
-2023-07-01,K,"Actividades inmobiliarias, empresariales y de alquiler",0.0768179
-2023-07-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.27513
-2023-07-01,N,Servicios sociales y de salud,1.52484
-2023-07-01,O,"Otras actividades de servicios comunitarios, sociales y personales",2.15516
-2023-07-01,T_S,Impuestos netos de subsidios,-4.09626
-2023-08-01,A,"Agricultura, ganadería, caza y silvicultura",-2.97965
-2023-08-01,B,Pesca,-18.2295
-2023-08-01,C,Explotación de minas y canteras,6.97079
-2023-08-01,D,Industria manufacturera,-2.82402
-2023-08-01,E,"Electricidad, gas y agua",1.19476
-2023-08-01,F,Construcción,2.00305
-2023-08-01,G,"Comercio mayorista, minorista y reparaciones",1.07328
-2023-08-01,H,Hoteles y restaurantes,7.82085
-2023-08-01,I,Transporte y comunicaciones,0.407958
-2023-08-01,J,Intermediación financiera,-0.598182
-2023-08-01,K,"Actividades inmobiliarias, empresariales y de alquiler",1.36813
-2023-08-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.37627
-2023-08-01,M,Enseñanza,2.27742
-2023-08-01,N,Servicios sociales y de salud,1.7749
-2023-08-01,O,"Otras actividades de servicios comunitarios, sociales y personales",0.888269
-2023-08-01,T_S,Impuestos netos de subsidios,0.151232
-2023-09-01,I,Transporte y comunicaciones,0.432348
-2023-09-01,A,"Agricultura, ganadería, caza y silvicultura",-1.77532
-2023-09-01,B,Pesca,9.61996
-2023-09-01,C,Explotación de minas y canteras,7.96432
-2023-09-01,D,Industria manufacturera,-3.05658
-2023-09-01,E,"Electricidad, gas y agua",7.62942
-2023-09-01,F,Construcción,-0.04195
-2023-09-01,G,"Comercio mayorista, minorista y reparaciones",-1.50862
-2023-09-01,H,Hoteles y restaurantes,9.16809
-2023-09-01,J,Intermediación financiera,-0.850112
-2023-09-01,K,"Actividades inmobiliarias, empresariales y de alquiler",1.19243
-2023-09-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.56439
-2023-09-01,M,Enseñanza,2.14783
-2023-09-01,N,Servicios sociales y de salud,1.62299
-2023-09-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.95241
-2023-09-01,T_S,Impuestos netos de subsidios,-3.73885
-2023-10-01,A,"Agricultura, ganadería, caza y silvicultura",1.09962
-2023-10-01,B,Pesca,20.9739
-2023-10-01,C,Explotación de minas y canteras,6.20017
-2023-10-01,D,Industria manufacturera,-1.29543
-2023-10-01,E,"Electricidad, gas y agua",0.0648856
-2023-10-01,F,Construcción,2.67674
-2023-10-01,G,"Comercio mayorista, minorista y reparaciones",0.490944
-2023-10-01,H,Hoteles y restaurantes,6.36416
-2023-10-01,I,Transporte y comunicaciones,-0.882554
-2023-10-01,J,Intermediación financiera,3.77943
-2023-10-01,K,"Actividades inmobiliarias, empresariales y de alquiler",2.91531
-2023-10-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.74887
-2023-10-01,M,Enseñanza,2.18865
-2023-10-01,N,Servicios sociales y de salud,1.93931
-2023-10-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.0592976
-2023-10-01,T_S,Impuestos netos de subsidios,-1.89784
-2023-11-01,A,"Agricultura, ganadería, caza y silvicultura",4.64673
-2023-11-01,B,Pesca,-25.4976
-2023-11-01,C,Explotación de minas y canteras,8.68443
-2023-11-01,D,Industria manufacturera,-5.00909
-2023-11-01,E,"Electricidad, gas y agua",-1.99464
-2023-11-01,F,Construcción,-0.0294232
-2023-11-01,G,"Comercio mayorista, minorista y reparaciones",-2.676
-2023-11-01,H,Hoteles y restaurantes,6.94785
-2023-11-01,T_S,Impuestos netos de subsidios,-4.04435
-2023-11-01,I,Transporte y comunicaciones,0.0903021
-2023-11-01,J,Intermediación financiera,-2.59676
-2023-11-01,K,"Actividades inmobiliarias, empresariales y de alquiler",1.1595
-2023-11-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.54075
-2023-11-01,M,Enseñanza,2.03678
-2023-11-01,N,Servicios sociales y de salud,2.06068
-2023-11-01,O,"Otras actividades de servicios comunitarios, sociales y personales",0.465344
-2023-12-01,I,Transporte y comunicaciones,-0.40406
-2023-12-01,A,"Agricultura, ganadería, caza y silvicultura",9.56782
-2023-12-01,B,Pesca,11.3416
-2023-12-01,C,Explotación de minas y canteras,7.90602
-2023-12-01,D,Industria manufacturera,-12.2456
-2023-12-01,E,"Electricidad, gas y agua",-12.2322
-2023-12-01,F,Construcción,-5.93325
-2023-12-01,G,"Comercio mayorista, minorista y reparaciones",-10.0945
-2023-12-01,H,Hoteles y restaurantes,8.54189
-2023-12-01,J,Intermediación financiera,-11.0194
-2023-12-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.0612414
-2023-12-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,2.66578
-2023-12-01,M,Enseñanza,2.05815
-2023-12-01,N,Servicios sociales y de salud,1.95406
-2023-12-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.4271
-2023-12-01,T_S,Impuestos netos de subsidios,-9.76096
+2024-01-01,T_S,Impuestos netos de subsidios,-5.13979
 2024-01-01,B,Pesca,-12.8386
 2024-01-01,C,Explotación de minas y canteras,7.2807
 2024-01-01,D,Industria manufacturera,-11.393
@@ -199,14 +8,14 @@ periodo,codigo,descripcion,valor
 2024-01-01,G,"Comercio mayorista, minorista y reparaciones",-7.5316
 2024-01-01,H,Hoteles y restaurantes,-1.57839
 2024-01-01,I,Transporte y comunicaciones,0.114516
-2024-01-01,A,"Agricultura, ganadería, caza y silvicultura",10.183
 2024-01-01,J,Intermediación financiera,-11.3387
 2024-01-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.921014
 2024-01-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,0.650328
 2024-01-01,M,Enseñanza,1.65619
 2024-01-01,N,Servicios sociales y de salud,1.76246
 2024-01-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.860313
-2024-01-01,T_S,Impuestos netos de subsidios,-5.13979
+2024-01-01,A,"Agricultura, ganadería, caza y silvicultura",10.183
+2024-02-01,N,Servicios sociales y de salud,1.47187
 2024-02-01,A,"Agricultura, ganadería, caza y silvicultura",2.11955
 2024-02-01,B,Pesca,29.7085
 2024-02-01,C,Explotación de minas y canteras,11.3255
@@ -220,9 +29,9 @@ periodo,codigo,descripcion,valor
 2024-02-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.428548
 2024-02-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,0.506868
 2024-02-01,M,Enseñanza,1.82722
-2024-02-01,N,Servicios sociales y de salud,1.47187
 2024-02-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-1.69361
 2024-02-01,T_S,Impuestos netos de subsidios,-2.9734
+2024-03-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-2.38394
 2024-03-01,A,"Agricultura, ganadería, caza y silvicultura",11.3293
 2024-03-01,B,Pesca,1.63118
 2024-03-01,C,Explotación de minas y canteras,6.48785
@@ -236,9 +45,9 @@ periodo,codigo,descripcion,valor
 2024-03-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-3.28274
 2024-03-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-0.440755
 2024-03-01,M,Enseñanza,0.883535
-2024-03-01,N,Servicios sociales y de salud,0.754622
-2024-03-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-2.38394
 2024-03-01,T_S,Impuestos netos de subsidios,-9.78079
+2024-03-01,N,Servicios sociales y de salud,0.754622
+2024-04-01,T_S,Impuestos netos de subsidios,-4.26864
 2024-04-01,A,"Agricultura, ganadería, caza y silvicultura",64.1704
 2024-04-01,B,Pesca,171.589
 2024-04-01,C,Explotación de minas y canteras,8.71906
@@ -254,7 +63,7 @@ periodo,codigo,descripcion,valor
 2024-04-01,M,Enseñanza,0.651229
 2024-04-01,N,Servicios sociales y de salud,0.740231
 2024-04-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-2.78876
-2024-04-01,T_S,Impuestos netos de subsidios,-4.26864
+2024-05-01,T_S,Impuestos netos de subsidios,-1.96797
 2024-05-01,A,"Agricultura, ganadería, caza y silvicultura",95.8956
 2024-05-01,B,Pesca,-3.86976
 2024-05-01,C,Explotación de minas y canteras,7.52327
@@ -270,8 +79,7 @@ periodo,codigo,descripcion,valor
 2024-05-01,M,Enseñanza,0.404529
 2024-05-01,N,Servicios sociales y de salud,-0.0415918
 2024-05-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-4.825
-2024-05-01,T_S,Impuestos netos de subsidios,-1.96797
-2024-06-01,I,Transporte y comunicaciones,0.851509
+2024-06-01,H,Hoteles y restaurantes,-2.0352
 2024-06-01,A,"Agricultura, ganadería, caza y silvicultura",76.2167
 2024-06-01,B,Pesca,35.7855
 2024-06-01,C,Explotación de minas y canteras,3.68943
@@ -279,7 +87,7 @@ periodo,codigo,descripcion,valor
 2024-06-01,E,"Electricidad, gas y agua",-3.75047
 2024-06-01,F,Construcción,-23.2664
 2024-06-01,G,"Comercio mayorista, minorista y reparaciones",-18.7774
-2024-06-01,H,Hoteles y restaurantes,-2.0352
+2024-06-01,I,Transporte y comunicaciones,0.851509
 2024-06-01,J,Intermediación financiera,-10.1844
 2024-06-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-1.53779
 2024-06-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.49419
@@ -287,6 +95,8 @@ periodo,codigo,descripcion,valor
 2024-06-01,N,Servicios sociales y de salud,-0.363728
 2024-06-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-3.95907
 2024-06-01,T_S,Impuestos netos de subsidios,-4.19762
+2024-07-01,T_S,Impuestos netos de subsidios,0.762159
+2024-07-01,A,"Agricultura, ganadería, caza y silvicultura",25.382
 2024-07-01,B,Pesca,-5.63919
 2024-07-01,C,Explotación de minas y canteras,5.83159
 2024-07-01,D,Industria manufacturera,-5.58758
@@ -295,14 +105,13 @@ periodo,codigo,descripcion,valor
 2024-07-01,G,"Comercio mayorista, minorista y reparaciones",-4.90971
 2024-07-01,H,Hoteles y restaurantes,7.86663
 2024-07-01,I,Transporte y comunicaciones,1.27346
-2024-07-01,A,"Agricultura, ganadería, caza y silvicultura",25.382
 2024-07-01,J,Intermediación financiera,-2.27858
 2024-07-01,K,"Actividades inmobiliarias, empresariales y de alquiler",0.0660532
 2024-07-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.53674
 2024-07-01,M,Enseñanza,0.410924
 2024-07-01,N,Servicios sociales y de salud,-0.430682
 2024-07-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-3.77087
-2024-07-01,T_S,Impuestos netos de subsidios,0.762159
+2024-08-01,N,Servicios sociales y de salud,-0.897591
 2024-08-01,A,"Agricultura, ganadería, caza y silvicultura",6.0496
 2024-08-01,B,Pesca,22.065
 2024-08-01,C,Explotación de minas y canteras,6.54272
@@ -310,16 +119,15 @@ periodo,codigo,descripcion,valor
 2024-08-01,E,"Electricidad, gas y agua",1.90202
 2024-08-01,F,Construcción,-16.5544
 2024-08-01,G,"Comercio mayorista, minorista y reparaciones",-6.61025
+2024-08-01,T_S,Impuestos netos de subsidios,-4.06393
 2024-08-01,H,Hoteles y restaurantes,9.27441
 2024-08-01,I,Transporte y comunicaciones,-1.78211
 2024-08-01,J,Intermediación financiera,-3.20658
 2024-08-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.886474
 2024-08-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.75829
 2024-08-01,M,Enseñanza,0.204292
-2024-08-01,N,Servicios sociales y de salud,-0.897591
 2024-08-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-3.40568
-2024-08-01,T_S,Impuestos netos de subsidios,-4.06393
-2024-09-01,I,Transporte y comunicaciones,-0.187713
+2024-09-01,H,Hoteles y restaurantes,6.88884
 2024-09-01,A,"Agricultura, ganadería, caza y silvicultura",4.42633
 2024-09-01,B,Pesca,-18.9561
 2024-09-01,C,Explotación de minas y canteras,8.43937
@@ -327,7 +135,7 @@ periodo,codigo,descripcion,valor
 2024-09-01,E,"Electricidad, gas y agua",-4.82316
 2024-09-01,F,Construcción,-15.2519
 2024-09-01,G,"Comercio mayorista, minorista y reparaciones",-5.93425
-2024-09-01,H,Hoteles y restaurantes,6.88884
+2024-09-01,I,Transporte y comunicaciones,-0.187713
 2024-09-01,J,Intermediación financiera,0.00412468
 2024-09-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.500101
 2024-09-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-2.09913
@@ -335,6 +143,7 @@ periodo,codigo,descripcion,valor
 2024-09-01,N,Servicios sociales y de salud,-0.999241
 2024-09-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-4.86629
 2024-09-01,T_S,Impuestos netos de subsidios,-0.851032
+2024-10-01,M,Enseñanza,0.486491
 2024-10-01,A,"Agricultura, ganadería, caza y silvicultura",4.0313
 2024-10-01,B,Pesca,-31.207
 2024-10-01,C,Explotación de minas y canteras,8.59247
@@ -350,7 +159,7 @@ periodo,codigo,descripcion,valor
 2024-10-01,N,Servicios sociales y de salud,-1.22062
 2024-10-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-3.51539
 2024-10-01,T_S,Impuestos netos de subsidios,3.10975
-2024-10-01,M,Enseñanza,0.486491
+2024-11-01,A,"Agricultura, ganadería, caza y silvicultura",2.79824
 2024-11-01,B,Pesca,156.239
 2024-11-01,C,Explotación de minas y canteras,7.9079
 2024-11-01,D,Industria manufacturera,-1.4509
@@ -366,9 +175,8 @@ periodo,codigo,descripcion,valor
 2024-11-01,N,Servicios sociales y de salud,-1.39289
 2024-11-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-4.50531
 2024-11-01,T_S,Impuestos netos de subsidios,4.89698
-2024-11-01,A,"Agricultura, ganadería, caza y silvicultura",2.79824
-2024-12-01,B,Pesca,-13.752
 2024-12-01,A,"Agricultura, ganadería, caza y silvicultura",9.6126
+2024-12-01,B,Pesca,-13.752
 2024-12-01,C,Explotación de minas y canteras,7.45047
 2024-12-01,D,Industria manufacturera,7.86913
 2024-12-01,E,"Electricidad, gas y agua",3.03372
@@ -383,22 +191,23 @@ periodo,codigo,descripcion,valor
 2024-12-01,N,Servicios sociales y de salud,-1.44922
 2024-12-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-3.32735
 2024-12-01,T_S,Impuestos netos de subsidios,14.171
+2025-01-01,A,"Agricultura, ganadería, caza y silvicultura",2.8888
+2025-01-01,B,Pesca,-2.26154
+2025-01-01,C,Explotación de minas y canteras,8.67377
+2025-01-01,D,Industria manufacturera,6.17837
+2025-01-01,E,"Electricidad, gas y agua",6.17103
+2025-01-01,F,Construcción,2.55609
+2025-01-01,G,"Comercio mayorista, minorista y reparaciones",9.02807
+2025-01-01,H,Hoteles y restaurantes,9.69855
 2025-01-01,I,Transporte y comunicaciones,2.82843
 2025-01-01,J,Intermediación financiera,25.7821
 2025-01-01,K,"Actividades inmobiliarias, empresariales y de alquiler",3.82757
 2025-01-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.41866
 2025-01-01,M,Enseñanza,0.376676
 2025-01-01,N,Servicios sociales y de salud,-0.624637
-2025-01-01,B,Pesca,-2.26154
 2025-01-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-1.7871
 2025-01-01,T_S,Impuestos netos de subsidios,13.6124
-2025-01-01,A,"Agricultura, ganadería, caza y silvicultura",2.8888
-2025-01-01,D,Industria manufacturera,6.17837
-2025-01-01,C,Explotación de minas y canteras,8.67377
-2025-01-01,F,Construcción,2.55609
-2025-01-01,E,"Electricidad, gas y agua",6.17103
-2025-01-01,G,"Comercio mayorista, minorista y reparaciones",9.02807
-2025-01-01,H,Hoteles y restaurantes,9.69855
+2025-02-01,A,"Agricultura, ganadería, caza y silvicultura",6.24891
 2025-02-01,B,Pesca,28.1481
 2025-02-01,C,Explotación de minas y canteras,5.22532
 2025-02-01,D,Industria manufacturera,5.05516
@@ -408,16 +217,12 @@ periodo,codigo,descripcion,valor
 2025-02-01,H,Hoteles y restaurantes,8.78947
 2025-02-01,I,Transporte y comunicaciones,2.92003
 2025-02-01,J,Intermediación financiera,29.5809
-2025-02-01,A,"Agricultura, ganadería, caza y silvicultura",6.24891
-2025-02-01,M,Enseñanza,-0.069663
 2025-02-01,K,"Actividades inmobiliarias, empresariales y de alquiler",4.40797
 2025-02-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.43604
 2025-02-01,N,Servicios sociales y de salud,-1.02346
 2025-02-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-1.78869
 2025-02-01,T_S,Impuestos netos de subsidios,11.3757
-2025-03-01,A,"Agricultura, ganadería, caza y silvicultura",7.70632
-2025-03-01,B,Pesca,8.22915
-2025-03-01,C,Explotación de minas y canteras,5.78261
+2025-02-01,M,Enseñanza,-0.069663
 2025-03-01,D,Industria manufacturera,4.34658
 2025-03-01,E,"Electricidad, gas y agua",-3.92903
 2025-03-01,F,Construcción,10.8407
@@ -431,6 +236,12 @@ periodo,codigo,descripcion,valor
 2025-03-01,N,Servicios sociales y de salud,-0.69896
 2025-03-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.297743
 2025-03-01,T_S,Impuestos netos de subsidios,9.25362
+2025-03-01,C,Explotación de minas y canteras,5.78261
+2025-03-01,B,Pesca,8.22915
+2025-03-01,A,"Agricultura, ganadería, caza y silvicultura",7.70632
+2025-04-01,T_S,Impuestos netos de subsidios,11.8015
+2025-04-01,A,"Agricultura, ganadería, caza y silvicultura",7.05567
+2025-04-01,B,Pesca,-18.5255
 2025-04-01,C,Explotación de minas y canteras,4.64143
 2025-04-01,D,Industria manufacturera,8.24939
 2025-04-01,E,"Electricidad, gas y agua",-4.08562
@@ -444,9 +255,7 @@ periodo,codigo,descripcion,valor
 2025-04-01,M,Enseñanza,0.563013
 2025-04-01,N,Servicios sociales y de salud,-0.37706
 2025-04-01,O,"Otras actividades de servicios comunitarios, sociales y personales",2.3531
-2025-04-01,T_S,Impuestos netos de subsidios,11.8015
-2025-04-01,B,Pesca,-18.5255
-2025-04-01,A,"Agricultura, ganadería, caza y silvicultura",7.05567
+2025-05-01,B,Pesca,7.43432
 2025-05-01,C,Explotación de minas y canteras,4.75069
 2025-05-01,D,Industria manufacturera,5.54108
 2025-05-01,E,"Electricidad, gas y agua",-8.69883
@@ -454,18 +263,16 @@ periodo,codigo,descripcion,valor
 2025-05-01,G,"Comercio mayorista, minorista y reparaciones",9.05126
 2025-05-01,H,Hoteles y restaurantes,18.1567
 2025-05-01,I,Transporte y comunicaciones,0.909082
+2025-05-01,T_S,Impuestos netos de subsidios,8.16178
 2025-05-01,J,Intermediación financiera,25.7709
 2025-05-01,K,"Actividades inmobiliarias, empresariales y de alquiler",3.26226
 2025-05-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.14322
 2025-05-01,M,Enseñanza,0.507204
 2025-05-01,N,Servicios sociales y de salud,-0.282884
 2025-05-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.29919
-2025-05-01,T_S,Impuestos netos de subsidios,8.16178
 2025-05-01,A,"Agricultura, ganadería, caza y silvicultura",4.85275
-2025-05-01,B,Pesca,7.43432
-2025-06-01,K,"Actividades inmobiliarias, empresariales y de alquiler",4.74714
-2025-06-01,A,"Agricultura, ganadería, caza y silvicultura",5.13835
 2025-06-01,B,Pesca,-68.1923
+2025-06-01,A,"Agricultura, ganadería, caza y silvicultura",5.13835
 2025-06-01,C,Explotación de minas y canteras,11.2118
 2025-06-01,D,Industria manufacturera,8.29634
 2025-06-01,E,"Electricidad, gas y agua",9.01399
@@ -474,12 +281,12 @@ periodo,codigo,descripcion,valor
 2025-06-01,H,Hoteles y restaurantes,16.5975
 2025-06-01,I,Transporte y comunicaciones,1.51549
 2025-06-01,J,Intermediación financiera,27.9542
+2025-06-01,K,"Actividades inmobiliarias, empresariales y de alquiler",4.74714
 2025-06-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-0.953728
 2025-06-01,M,Enseñanza,0.557714
 2025-06-01,N,Servicios sociales y de salud,0.0106232
 2025-06-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.897166
 2025-06-01,T_S,Impuestos netos de subsidios,8.41656
-2025-07-01,E,"Electricidad, gas y agua",-2.23473
 2025-07-01,F,Construcción,0.844366
 2025-07-01,G,"Comercio mayorista, minorista y reparaciones",0.991335
 2025-07-01,H,Hoteles y restaurantes,6.85043
@@ -488,13 +295,15 @@ periodo,codigo,descripcion,valor
 2025-07-01,K,"Actividades inmobiliarias, empresariales y de alquiler",3.76335
 2025-07-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.15878
 2025-07-01,M,Enseñanza,0.642441
+2025-07-01,B,Pesca,-75.2511
 2025-07-01,N,Servicios sociales y de salud,-0.250354
 2025-07-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.295599
 2025-07-01,T_S,Impuestos netos de subsidios,8.12389
 2025-07-01,A,"Agricultura, ganadería, caza y silvicultura",1.74169
-2025-07-01,B,Pesca,-75.2511
 2025-07-01,C,Explotación de minas y canteras,13.4572
 2025-07-01,D,Industria manufacturera,-1.06483
+2025-07-01,E,"Electricidad, gas y agua",-2.23473
+2025-08-01,B,Pesca,0.449241
 2025-08-01,C,Explotación de minas y canteras,9.436
 2025-08-01,D,Industria manufacturera,-4.64372
 2025-08-01,E,"Electricidad, gas y agua",-1.74907
@@ -506,11 +315,11 @@ periodo,codigo,descripcion,valor
 2025-08-01,K,"Actividades inmobiliarias, empresariales y de alquiler",2.3957
 2025-08-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.08361
 2025-08-01,M,Enseñanza,0.459288
-2025-08-01,N,Servicios sociales y de salud,0.0621366
 2025-08-01,A,"Agricultura, ganadería, caza y silvicultura",-0.492909
-2025-08-01,B,Pesca,0.449241
+2025-08-01,N,Servicios sociales y de salud,0.0621366
 2025-08-01,O,"Otras actividades de servicios comunitarios, sociales y personales",0.209941
 2025-08-01,T_S,Impuestos netos de subsidios,8.75866
+2025-09-01,J,Intermediación financiera,38.8401
 2025-09-01,A,"Agricultura, ganadería, caza y silvicultura",1.43589
 2025-09-01,B,Pesca,52.9648
 2025-09-01,C,Explotación de minas y canteras,8.04807
@@ -520,13 +329,13 @@ periodo,codigo,descripcion,valor
 2025-09-01,G,"Comercio mayorista, minorista y reparaciones",0.562564
 2025-09-01,H,Hoteles y restaurantes,7.36022
 2025-09-01,I,Transporte y comunicaciones,2.77636
-2025-09-01,J,Intermediación financiera,38.8401
 2025-09-01,K,"Actividades inmobiliarias, empresariales y de alquiler",4.83464
 2025-09-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.12214
 2025-09-01,M,Enseñanza,0.750491
 2025-09-01,N,Servicios sociales y de salud,0.293688
 2025-09-01,O,"Otras actividades de servicios comunitarios, sociales y personales",2.51265
 2025-09-01,T_S,Impuestos netos de subsidios,10.4644
+2025-10-01,B,Pesca,65.6981
 2025-10-01,C,Explotación de minas y canteras,8.16572
 2025-10-01,D,Industria manufacturera,-2.93121
 2025-10-01,E,"Electricidad, gas y agua",2.07523
@@ -541,8 +350,9 @@ periodo,codigo,descripcion,valor
 2025-10-01,N,Servicios sociales y de salud,0.100377
 2025-10-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.51317
 2025-10-01,T_S,Impuestos netos de subsidios,7.97694
-2025-10-01,B,Pesca,65.6981
 2025-10-01,A,"Agricultura, ganadería, caza y silvicultura",5.67745
+2025-11-01,B,Pesca,-17.6086
+2025-11-01,A,"Agricultura, ganadería, caza y silvicultura",11.4805
 2025-11-01,C,Explotación de minas y canteras,7.20422
 2025-11-01,D,Industria manufacturera,-8.16383
 2025-11-01,E,"Electricidad, gas y agua",1.66359
@@ -557,11 +367,6 @@ periodo,codigo,descripcion,valor
 2025-11-01,N,Servicios sociales y de salud,0.0394885
 2025-11-01,O,"Otras actividades de servicios comunitarios, sociales y personales",0.985543
 2025-11-01,T_S,Impuestos netos de subsidios,3.40813
-2025-11-01,A,"Agricultura, ganadería, caza y silvicultura",11.4805
-2025-11-01,B,Pesca,-17.6086
-2025-12-01,C,Explotación de minas y canteras,9.79562
-2025-12-01,A,"Agricultura, ganadería, caza y silvicultura",32.0169
-2025-12-01,B,Pesca,18.8992
 2025-12-01,D,Industria manufacturera,-4.15499
 2025-12-01,E,"Electricidad, gas y agua",9.66904
 2025-12-01,F,Construcción,-0.162131
@@ -575,6 +380,17 @@ periodo,codigo,descripcion,valor
 2025-12-01,N,Servicios sociales y de salud,0.0374166
 2025-12-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.96885
 2025-12-01,T_S,Impuestos netos de subsidios,5.0652
+2025-12-01,C,Explotación de minas y canteras,9.79562
+2025-12-01,B,Pesca,18.8992
+2025-12-01,A,"Agricultura, ganadería, caza y silvicultura",32.0169
+2026-01-01,T_S,Impuestos netos de subsidios,1.58748
+2026-01-01,A,"Agricultura, ganadería, caza y silvicultura",23.9343
+2026-01-01,B,Pesca,46.6745
+2026-01-01,C,Explotación de minas y canteras,10.4867
+2026-01-01,D,Industria manufacturera,-2.66714
+2026-01-01,E,"Electricidad, gas y agua",-2.48297
+2026-01-01,F,Construcción,-0.460673
+2026-01-01,G,"Comercio mayorista, minorista y reparaciones",-1.20994
 2026-01-01,H,Hoteles y restaurantes,2.02289
 2026-01-01,I,Transporte y comunicaciones,2.22301
 2026-01-01,J,Intermediación financiera,6.77637
@@ -583,14 +399,7 @@ periodo,codigo,descripcion,valor
 2026-01-01,M,Enseñanza,-0.23236
 2026-01-01,N,Servicios sociales y de salud,0.20519
 2026-01-01,O,"Otras actividades de servicios comunitarios, sociales y personales",0.378608
-2026-01-01,T_S,Impuestos netos de subsidios,1.58748
-2026-01-01,F,Construcción,-0.460673
-2026-01-01,A,"Agricultura, ganadería, caza y silvicultura",23.9343
-2026-01-01,B,Pesca,46.6745
-2026-01-01,E,"Electricidad, gas y agua",-2.48297
-2026-01-01,D,Industria manufacturera,-2.66714
-2026-01-01,C,Explotación de minas y canteras,10.4867
-2026-01-01,G,"Comercio mayorista, minorista y reparaciones",-1.20994
+2026-02-01,B,Pesca,13.8075
 2026-02-01,C,Explotación de minas y canteras,10.147
 2026-02-01,D,Industria manufacturera,-8.5322
 2026-02-01,E,"Electricidad, gas y agua",-5.82709
@@ -600,15 +409,14 @@ periodo,codigo,descripcion,valor
 2026-02-01,I,Transporte y comunicaciones,-0.870042
 2026-02-01,J,Intermediación financiera,5.60079
 2026-02-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.230268
-2026-02-01,A,"Agricultura, ganadería, caza y silvicultura",8.71466
-2026-02-01,B,Pesca,13.8075
 2026-02-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.41753
 2026-02-01,M,Enseñanza,0.412567
 2026-02-01,N,Servicios sociales y de salud,0.473801
 2026-02-01,O,"Otras actividades de servicios comunitarios, sociales y personales",0.576355
 2026-02-01,T_S,Impuestos netos de subsidios,-3.81461
-2026-03-01,A,"Agricultura, ganadería, caza y silvicultura",22.4925
+2026-02-01,A,"Agricultura, ganadería, caza y silvicultura",8.71466
 2026-03-01,B,Pesca,27.6501
+2026-03-01,A,"Agricultura, ganadería, caza y silvicultura",22.4925
 2026-03-01,C,Explotación de minas y canteras,16.4306
 2026-03-01,D,Industria manufacturera,5.21575
 2026-03-01,E,"Electricidad, gas y agua",5.82856
@@ -623,27 +431,27 @@ periodo,codigo,descripcion,valor
 2026-03-01,N,Servicios sociales y de salud,0.429122
 2026-03-01,O,"Otras actividades de servicios comunitarios, sociales y personales",1.03718
 2026-03-01,T_S,Impuestos netos de subsidios,7.13501
-2026-04-01,F,Construcción,-2.09431
-2026-04-01,G,"Comercio mayorista, minorista y reparaciones",-1.06879
 2026-04-01,H,Hoteles y restaurantes,2.85117
 2026-04-01,I,Transporte y comunicaciones,2.17477
+2026-04-01,E,"Electricidad, gas y agua",6.96586
 2026-04-01,J,Intermediación financiera,5.66771
 2026-04-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.11862
 2026-04-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.383
+2026-04-01,B,Pesca,-21.5467
 2026-04-01,M,Enseñanza,-0.0245097
 2026-04-01,N,Servicios sociales y de salud,0.157787
 2026-04-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.938454
 2026-04-01,T_S,Impuestos netos de subsidios,2.32396
-2026-04-01,D,Industria manufacturera,-2.78606
-2026-04-01,E,"Electricidad, gas y agua",6.96586
-2026-04-01,B,Pesca,-21.5467
+2026-04-01,F,Construcción,-2.09431
+2026-04-01,G,"Comercio mayorista, minorista y reparaciones",-1.06879
 2026-04-01,A,"Agricultura, ganadería, caza y silvicultura",11.6984
+2026-04-01,D,Industria manufacturera,-2.78606
 2026-04-01,C,Explotación de minas y canteras,17.269
-2026-05-01,M,Enseñanza,-0.0436701
+2026-05-01,D,Industria manufacturera,-5.75156
 2026-05-01,A,"Agricultura, ganadería, caza y silvicultura",4.93052
+2026-05-01,M,Enseñanza,-0.0436701
 2026-05-01,B,Pesca,-22.0759
 2026-05-01,C,Explotación de minas y canteras,16.3307
-2026-05-01,D,Industria manufacturera,-5.75156
 2026-05-01,E,"Electricidad, gas y agua",9.17115
 2026-05-01,F,Construcción,1.72438
 2026-05-01,G,"Comercio mayorista, minorista y reparaciones",-2.05139
@@ -655,10 +463,8 @@ periodo,codigo,descripcion,valor
 2026-05-01,N,Servicios sociales y de salud,0.114199
 2026-05-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-1.12522
 2026-05-01,T_S,Impuestos netos de subsidios,0.828864
-2026-06-01,D,Industria manufacturera,1.93238
-2026-06-01,A,"Agricultura, ganadería, caza y silvicultura",5.35064
-2026-06-01,B,Pesca,247.188
 2026-06-01,C,Explotación de minas y canteras,15.9298
+2026-06-01,D,Industria manufacturera,1.93238
 2026-06-01,E,"Electricidad, gas y agua",-0.156536
 2026-06-01,F,Construcción,1.36057
 2026-06-01,G,"Comercio mayorista, minorista y reparaciones",3.15275
@@ -671,62 +477,64 @@ periodo,codigo,descripcion,valor
 2026-06-01,N,Servicios sociales y de salud,0.249791
 2026-06-01,O,"Otras actividades de servicios comunitarios, sociales y personales",0.363315
 2026-06-01,T_S,Impuestos netos de subsidios,1.98234
+2026-06-01,B,Pesca,247.188
+2026-06-01,A,"Agricultura, ganadería, caza y silvicultura",5.35064
+2026-07-01,K,"Actividades inmobiliarias, empresariales y de alquiler",0.282469
+2026-07-01,A,"Agricultura, ganadería, caza y silvicultura",1.27614
+2026-07-01,B,Pesca,321.061
+2026-07-01,C,Explotación de minas y canteras,8.79994
+2026-07-01,D,Industria manufacturera,-5.2554
+2026-07-01,E,"Electricidad, gas y agua",2.40599
+2026-07-01,F,Construcción,-1.88166
+2026-07-01,G,"Comercio mayorista, minorista y reparaciones",-3.68257
 2026-07-01,H,Hoteles y restaurantes,8.29091
 2026-07-01,I,Transporte y comunicaciones,-2.13114
 2026-07-01,J,Intermediación financiera,-2.21823
-2026-07-01,K,"Actividades inmobiliarias, empresariales y de alquiler",0.282469
 2026-07-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.61872
 2026-07-01,M,Enseñanza,-0.146587
 2026-07-01,N,Servicios sociales y de salud,0.328796
 2026-07-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-1.01975
-2026-07-01,D,Industria manufacturera,-5.2554
 2026-07-01,T_S,Impuestos netos de subsidios,-4.35674
-2026-07-01,A,"Agricultura, ganadería, caza y silvicultura",1.27614
-2026-07-01,B,Pesca,321.061
-2026-07-01,C,Explotación de minas y canteras,8.79994
-2026-07-01,E,"Electricidad, gas y agua",2.40599
-2026-07-01,F,Construcción,-1.88166
-2026-07-01,G,"Comercio mayorista, minorista y reparaciones",-3.68257
-2026-08-01,D,Industria manufacturera,-3.78448
-2026-08-01,E,"Electricidad, gas y agua",4.44254
 2026-08-01,F,Construcción,-2.01857
 2026-08-01,G,"Comercio mayorista, minorista y reparaciones",-2.4566
+2026-08-01,C,Explotación de minas y canteras,10.9992
 2026-08-01,H,Hoteles y restaurantes,8.35499
 2026-08-01,I,Transporte y comunicaciones,-2.87333
 2026-08-01,J,Intermediación financiera,-3.24434
 2026-08-01,K,"Actividades inmobiliarias, empresariales y de alquiler",0.165943
 2026-08-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.67762
 2026-08-01,M,Enseñanza,-0.211535
-2026-08-01,A,"Agricultura, ganadería, caza y silvicultura",-0.240133
-2026-08-01,B,Pesca,-13.7273
 2026-08-01,N,Servicios sociales y de salud,0.158267
 2026-08-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.328588
 2026-08-01,T_S,Impuestos netos de subsidios,-4.05012
-2026-08-01,C,Explotación de minas y canteras,10.9992
-2026-09-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.78156
+2026-08-01,D,Industria manufacturera,-3.78448
+2026-08-01,A,"Agricultura, ganadería, caza y silvicultura",-0.240133
+2026-08-01,B,Pesca,-13.7273
+2026-08-01,E,"Electricidad, gas y agua",4.44254
+2026-09-01,E,"Electricidad, gas y agua",4.08857
 2026-09-01,A,"Agricultura, ganadería, caza y silvicultura",-2.07472
 2026-09-01,B,Pesca,-48.3832
 2026-09-01,C,Explotación de minas y canteras,10.9958
 2026-09-01,D,Industria manufacturera,-2.19324
-2026-09-01,E,"Electricidad, gas y agua",4.08857
 2026-09-01,F,Construcción,3.87867
 2026-09-01,G,"Comercio mayorista, minorista y reparaciones",-0.905018
 2026-09-01,H,Hoteles y restaurantes,8.46144
 2026-09-01,I,Transporte y comunicaciones,-2.05829
 2026-09-01,J,Intermediación financiera,-11.3092
 2026-09-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.308136
+2026-09-01,L,Administración pública y defensa; planes de seguridad social de afiliación obligatoria,-1.78156
 2026-09-01,N,Servicios sociales y de salud,0.14521
 2026-09-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-2.24135
 2026-09-01,T_S,Impuestos netos de subsidios,-1.18043
 2026-09-01,M,Enseñanza,-0.279078
+2026-10-01,D,Industria manufacturera,-2.61289
 2026-10-01,E,"Electricidad, gas y agua",2.58789
 2026-10-01,F,Construcción,-0.110117
 2026-10-01,G,"Comercio mayorista, minorista y reparaciones",-5.62678
 2026-10-01,H,Hoteles y restaurantes,8.44116
 2026-10-01,I,Transporte y comunicaciones,-3.20261
-2026-10-01,C,Explotación de minas y canteras,11.5323
-2026-10-01,J,Intermediación financiera,-2.68416
 2026-10-01,B,Pesca,-51.1007
+2026-10-01,J,Intermediación financiera,-2.68416
 2026-10-01,A,"Agricultura, ganadería, caza y silvicultura",-0.940132
 2026-10-01,T_S,Impuestos netos de subsidios,-4.01315
 2026-10-01,K,"Actividades inmobiliarias, empresariales y de alquiler",-0.406473
@@ -734,4 +542,4 @@ periodo,codigo,descripcion,valor
 2026-10-01,M,Enseñanza,-0.0945302
 2026-10-01,N,Servicios sociales y de salud,0.571383
 2026-10-01,O,"Otras actividades de servicios comunitarios, sociales y personales",-0.000627731
-2026-10-01,D,Industria manufacturera,-2.61289
+2026-10-01,C,Explotación de minas y canteras,11.5323

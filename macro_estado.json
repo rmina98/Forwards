@@ -1,5 +1,5 @@
 {
- "corrida": "2026-12-31T20:34:11",
+ "corrida": "2027-01-01T02:42:37",
  "bcra": {
   "cer": "último 2027-01-15 = 903.1963 (1111 datos)",
   "tamar": "último 2026-12-29 = 25.5000 (538 datos)",
@@ -43,15 +43,15 @@
   "canasta.ia": "116 datos, último 2026-11-01 = 35.00",
   "desempleo.nivel": "42 datos, último 2026-07-01 = 8.30",
   "pobreza.nivel": "20 datos, último 2026-01-01 = 32.30",
-  "rubros": "420 filas, último 2026-11-01",
-  "emae_sectores": "736 filas, último 2026-10-01",
-  "comercio": "3146 filas, último 2026-11-01"
+  "rubros": "276 filas, último 2026-11-01",
+  "emae_sectores": "544 filas, último 2026-10-01",
+  "comercio": "2344 filas, último 2026-11-01"
  },
  "calendarios": {
-  "calendario_2sem2026": "ok (58979 bytes)",
-  "calendario_1sem2026": "ok (56316 bytes)",
   "calendario_1sem2027": "ok (53077 bytes)",
-  "informes": 542
+  "calendario_2sem2026": "ok (58979 bytes)",
+  "calendario_2sem2027": "ok (38065 bytes)",
+  "error_lectura": "No /Root object! - Is this really a PDF?"
  },
  "token_indec": "cargado",
  "rem": {
